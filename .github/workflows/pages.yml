@@ -1,0 +1,39 @@
+name: Publish DeckTalk manual
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: decktalk-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the published entry points
+        run: |
+          test -s docs/logo.png
+          for script in rust/up.sh rust/diagnose.sh; do
+            test -s "$script"
+            grep -Fq "$script" docs/index.html
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+      - name: Deploy main documentation
+        id: deployment
+        uses: actions/deploy-pages@v4
