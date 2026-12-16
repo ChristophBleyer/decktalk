@@ -239,6 +239,16 @@ fn database_lifecycle() -> Result<()> {
         &mut c,
         &Mutex::new(mock(vec![("deckNames", json!(["Sandbox"]))])),
     )?;
+    assert_eq!(telemetry::daily(&mut c)?, [1, 2, 1, 0, 0, 1, 0, 1]);
+    let metrics = telemetry::metrics(&mut c)?;
+    assert!(
+        metrics.contains("decktalk_open_sessions 0") && metrics.contains("decktalk_sync_pending 1")
+    );
+    assert!(
+        !metrics.contains(&ticket) && !metrics.contains("testkey") && !metrics.contains("Sandbox")
+    );
+    c.batch_execute("update dt2.activity set at_time=now()-interval '2 days'")?;
+    assert_eq!(telemetry::daily(&mut c)?, [0; 8]);
     assert!(page.contains("Finished") && !page.contains("testkey") && !page.contains(&ticket));
     Ok(())
 }
