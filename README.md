@@ -1,5 +1,7 @@
 # DeckTalk
 
+[Read the illustrated user manual](https://christophbleyer.github.io/decktalk/) · [Manual source](docs/index.html)
+
 **Mac offline?** Start with the [free iPhone permissions test](cloud/phone-test.md), then see [cloud setup](cloud/README.md) for a self-hosted Anki scheduler and sync server.
 
 ## Desktop mode
