@@ -4,22 +4,45 @@ on:
     branches: [main]
     paths: ['docs/**', '.github/workflows/pages.yml']
   workflow_dispatch:
-permissions:
-  contents: write
-  pages: write
+permissions: {}
 concurrency:
   group: decktalk-pages
   cancel-in-progress: false
 jobs:
+  security:
+    name: Audit all workflows with zizmor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read # Read workflow definitions for the audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: '1.33.1'
+          persona: auditor
+          strict-collection: true
+          online-audits: true
+          advanced-security: false
+          annotations: true
   publish:
+    name: Publish and verify the live manual
+    needs: security
+    permissions:
+      contents: write # Update only the publishing branch
+      pages: write # Request a Pages build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          persist-credentials: false
       - name: Validate and copy the manual to the Pages publishing branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test -s docs/logo.png
@@ -34,7 +57,7 @@ jobs:
           git -C "$site" add -A
           if ! git -C "$site" diff --cached --quiet; then
             git -C "$site" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish docs from $(git rev-parse --short HEAD)"
-            git -C "$site" push origin HEAD:refs/heads/gh-pages
+            git -C "$site" -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
           fi
       - name: Request Pages build and verify live HTML
         env:

@@ -1,17 +1,44 @@
 name: Rust and kind checks
 on:
   push:
-    paths: ['**.go', '**/go.mod', '**/go.sum', '**/go.work*', 'rust/**', 'packaging/**', '.github/workflows/rust-kind.yml']
+    paths: ['**.go', '**/go.mod', '**/go.sum', '**/go.work*', 'rust/**', 'packaging/**', '.github/dependabot.yml', '.github/workflows/rust-kind.yml']
   pull_request:
-permissions:
-  contents: read
+  schedule:
+    - cron: '17 6 * * 1'
+permissions: {}
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  security:
+    name: Audit all workflows with zizmor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read # Read workflow definitions for the audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: '1.33.1'
+          persona: auditor
+          strict-collection: true
+          online-audits: true
+          advanced-security: false
+          annotations: true
   verify:
+    name: Verify Rust, database and installer
+    needs: security
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read # Read source and tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
         env:
           POSTGRES_PASSWORD: localtest
         ports: ['5432:5432']
@@ -20,7 +47,9 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Require a Rust-only application tree
         run: |
           cd ..
@@ -41,6 +70,10 @@ jobs:
           sed -e 's/HOST_IPV4/192.0.2.1/' -e 's/BUILD_TAG/ci/' deploy.yaml | kubectl -n decktalk apply --dry-run=server -f -
       - run: cd .. && bash packaging/test.sh
   bundle:
+    name: Build native images
+    permissions:
+      contents: read # Read Docker context
+    timeout-minutes: 30
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     strategy:
@@ -50,29 +83,35 @@ jobs:
           - {runner: ubuntu-24.04-arm, arch: arm64}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Package native image
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           version="v$(awk -F'"' '/^version = /{print $2;exit}' rust/Cargo.toml)-build.$GITHUB_RUN_NUMBER"
           docker build -t "decktalk:$version" rust
-          test "$(docker image inspect --format '{{.Architecture}}' "decktalk:$version")" = "${{ matrix.arch }}"
-          bash packaging/bundle.sh "${{ matrix.arch }}" "$version"
-      - uses: actions/upload-artifact@v4
+          test "$(docker image inspect --format '{{.Architecture}}' "decktalk:$version")" = "$ARCH"
+          bash packaging/bundle.sh "$ARCH" "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: decktalk-${{ matrix.arch }}
           path: decktalk-*.tar.gz
           retention-days: 3
   release:
+    name: Publish verified release assets
+    timeout-minutes: 10
     needs: bundle
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # Create release tags and upload assets
     concurrency: decktalk-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: decktalk-*
           merge-multiple: true
