@@ -24,3 +24,29 @@ begin
  return 'queued';
 end $$;
 revoke all on all functions in schema dt2 from public;
+
+-- No text, ticket, deck or user data in the analytics history.
+create table if not exists dt2.activity (
+  at_time timestamptz not null default clock_timestamp(),
+  started boolean not null, presented boolean not null,
+  score integer, uncertain boolean not null
+);
+revoke all on dt2.activity from public;
+create index if not exists activity_clock on dt2.activity(at_time);
+create or replace function dt2.record_activity() returns trigger language plpgsql as $$
+begin
+ if old.phase='working' and new.phase in ('ready','done','inspect') then
+   insert into dt2.activity(started,presented,score,uncertain)
+   values(old.command='start' and new.phase='ready',new.phase='ready',
+   case when old.command='grade' and new.phase<>'inspect' then old.rating end,new.phase='inspect');
+ end if;
+ return new;
+end $$;
+create or replace trigger activity_history after update on dt2.session
+for each row execute function dt2.record_activity();
+create or replace view dt2.today as
+select count(*) filter(where started) as sessions,count(*) filter(where presented) as questions,
+count(score) as grades,count(*) filter(where score=1) as again,
+count(*) filter(where score=2) as hard,count(*) filter(where score=3) as good,
+count(*) filter(where score=4) as easy,count(*) filter(where uncertain) as inspections
+from dt2.activity where at_time >= date_trunc('day',now(),'Europe/Berlin');
