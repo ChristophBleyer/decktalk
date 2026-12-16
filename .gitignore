@@ -9,3 +9,7 @@
 *.apkg
 *.colpkg
 *.anki2
+
+__pycache__/
+*.pyc
+*.anki2-*

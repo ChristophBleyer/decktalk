@@ -154,7 +154,7 @@ func (r *relay) study(ctx context.Context, a reviewer, limit int) (err error) {
 			return errors.New("invalid rating")
 		}
 		if e = a.grade(ctx, c, ease); e != nil {
-			return fmt.Errorf("check desktop history before restarting, never retry blindly: %w", e)
+			return fmt.Errorf("check review history before restarting, never retry blindly: %w", e)
 		}
 		count++
 		fmt.Printf("Recorded %d • %s\n", count, g)
@@ -170,6 +170,7 @@ func (r *relay) study(ctx context.Context, a reviewer, limit int) (err error) {
 	return err
 }
 func run(ctx context.Context) error {
+	cloud := flag.Bool("cloud", false, "serve iPhone-initiated sessions")
 	deck := flag.String("deck", "", "exact deck name")
 	apply := flag.Bool("apply", false, "allow real reviews, requires -deck")
 	list := flag.Bool("list", false, "list local decks and exit")
@@ -198,6 +199,9 @@ func run(ctx context.Context) error {
 	defer r.close()
 	if _, err = db.Exec(ctx, schema); err != nil {
 		return err
+	}
+	if *cloud {
+		return r.serve(ctx, *limit)
 	}
 	if *clear {
 		_, err = db.Exec(ctx, "delete from decktalk.slot")

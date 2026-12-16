@@ -29,3 +29,15 @@ begin
  return 'queued';
 end $$;
 revoke execute on all functions in schema decktalk from public;
+
+-- Cloud sessions require a fresh request from the phone.
+create or replace function decktalk.start_review() returns text
+language plpgsql security invoker set search_path=pg_catalog as $$
+begin
+ update decktalk.slot set state='starting', expires=now()+interval '2 minutes'
+ where state in ('idle','done','stopped') and expires>now();
+ if not found then return 'busy or offline'; end if;
+ perform pg_notify('decktalk_grade','');
+ return 'starting';
+end $$;
+revoke execute on function decktalk.start_review() from public;

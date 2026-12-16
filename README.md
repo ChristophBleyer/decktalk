@@ -1,5 +1,9 @@
 # DeckTalk
 
+**Mac offline?** Start with the [free iPhone permissions test](cloud/phone-test.md), then see [cloud setup](cloud/README.md) for a self-hosted Anki scheduler and sync server.
+
+## Desktop mode
+
 Use ChatGPT Live on an iPhone as an oral Anki tutor. A Go process on your Mac talks to AnkiConnect and a dedicated Supabase Postgres project. The phone needs only ChatGPT. No OpenAI API key, inbound port, custom iOS app or public AnkiConnect endpoint. You can use cellular data away from your Mac if it stays awake and online.
 
 **Status** • Prototype. The PostgreSQL and simulated Anki tests run locally. Real Supabase plugin access from iOS Live, background audio, approval frequency, and desktop Anki compatibility require a device test. A subscription alone does not guarantee hands-free SQL writes. If the demo needs taps, changing the bridge cannot remove ChatGPT's approvals.

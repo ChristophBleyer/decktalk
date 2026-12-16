@@ -127,3 +127,59 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(e, ok)
 	}
 }
+
+func TestCloudSession(t *testing.T) {
+	if os.Getenv("DECKTALK_TEST") != "local" {
+		t.Skip("requires disposable local postgres")
+	}
+	t.Setenv("REAL_REVIEWS", "no")
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	connect := func() *pgx.Conn {
+		db, err := pgx.Connect(ctx, "postgresql://127.0.0.1:55123/postgres?sslmode=disable")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return db
+	}
+	db := connect()
+	client := connect()
+	defer client.Close(context.Background())
+	if _, err := db.Exec(ctx, schema+"\n delete from decktalk.slot; listen decktalk_grade;"); err != nil {
+		t.Fatal(err)
+	}
+	r := relay{db, nil}
+	done := make(chan error, 1)
+	go func() { done <- r.serve(ctx, 1) }()
+	defer func() { cancel(); <-done; r.close() }()
+	check := func(sql string, want string) {
+		var got string
+		if err := client.QueryRow(ctx, sql).Scan(&got); err != nil || got != want {
+			t.Fatal(err, got, want)
+		}
+	}
+	wait := func(state string) {
+		for {
+			var value string
+			if err := client.QueryRow(ctx, "select decktalk.current_card()->>'state'").Scan(&value); err != nil {
+				t.Fatal(err)
+			}
+			if value == state {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	wait("idle")
+	for _, grade := range []string{"Good", "Stop"} {
+		check("select decktalk.start_review()", "starting")
+		wait("ready")
+		check("select decktalk.start_review()", "busy or offline")
+		check("select decktalk.submit((decktalk.current_card()->>'ticket')::uuid,'"+grade+"')", "queued")
+		if grade == "Stop" {
+			wait("stopped")
+		} else {
+			wait("done")
+		}
+	}
+}

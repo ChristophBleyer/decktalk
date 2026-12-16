@@ -1,0 +1,6 @@
+{$SYNC_DOMAIN} {
+    tls {
+        protocols tls1.2 tls1.3
+    }
+    reverse_proxy sync:8080
+}
