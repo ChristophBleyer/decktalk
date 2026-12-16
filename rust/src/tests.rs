@@ -1,0 +1,244 @@
+use super::*;
+use tiny_http::{Response, Server};
+fn sample(id: i64) -> Value {
+    json!({"cardId":id,"buttons":[1,2,3,4],"question":"Q","answer":"A"})
+}
+fn mock(steps: Vec<(&'static str, Value)>) -> Anki {
+    let s = Server::http("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", s.server_addr());
+    thread::spawn(move || {
+        for (action, reply) in steps {
+            let mut r = s
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .expect("missing action");
+            let body: Value = serde_json::from_reader(r.as_reader()).unwrap();
+            assert_eq!(body["version"], 6);
+            assert_eq!(body["key"], "testkey");
+            assert_eq!(body["action"], action);
+            if action == "guiAnswerCard" {
+                assert_eq!(body["params"]["ease"], 3)
+            }
+            if action == "guiDeckReview" {
+                assert_eq!(body["params"]["name"], "Sandbox")
+            }
+            let data = match reply.as_str() {
+                Some("bad") => "junk".into(),
+                Some("error") => json!({"error":"denied","result":null}).to_string(),
+                Some("disconnect") => {
+                    drop(r);
+                    return;
+                }
+                _ => json!({"result":reply,"error":null}).to_string(),
+            };
+            r.respond(Response::from_string(data)).unwrap();
+        }
+    });
+    Anki {
+        url,
+        key: "testkey".into(),
+        deck: "Sandbox".into(),
+    }
+}
+fn grade(last: Value) -> Vec<(&'static str, Value)> {
+    vec![
+        ("guiCurrentCard", sample(1)),
+        ("guiShowAnswer", json!(true)),
+        ("guiCurrentCard", sample(1)),
+        ("guiAnswerCard", last),
+    ]
+}
+fn attempt(a: Anki) -> Result<Value> {
+    a.run("grade", Some(json!({"id":1})), Some(3))
+}
+#[test]
+fn valid_session() {
+    let mut steps = grade(json!(true));
+    steps.push(("guiCurrentCard", sample(2)));
+    assert_eq!(attempt(mock(steps)).unwrap()["id"], 2)
+}
+#[test]
+fn finished_deck() {
+    let mut steps = grade(json!(true));
+    steps.push(("guiCurrentCard", Value::Null));
+    assert!(attempt(mock(steps)).unwrap().is_null())
+}
+#[test]
+fn no_reveal() {
+    assert!(attempt(mock(
+        grade(json!(true))[..1]
+            .iter()
+            .cloned()
+            .chain([("guiShowAnswer", json!(false))])
+            .collect()
+    ))
+    .is_err())
+}
+#[test]
+fn stale() {
+    assert!(attempt(mock(vec![("guiCurrentCard", sample(2))])).is_err())
+}
+#[test]
+fn moved() {
+    let mut steps = grade(json!(true));
+    steps.truncate(3);
+    steps[2].1 = sample(2);
+    assert!(attempt(mock(steps)).is_err())
+}
+#[test]
+fn malformed() {
+    assert!(attempt(mock(vec![("guiCurrentCard", json!("bad"))])).is_err())
+}
+#[test]
+fn rejected() {
+    assert!(attempt(mock(grade(json!(false)))).is_err())
+}
+#[test]
+fn lost_response() {
+    assert!(attempt(mock(grade(json!("disconnect")))).is_err())
+}
+#[test]
+fn plugin_error() {
+    assert!(attempt(mock(grade(json!("error")))).is_err())
+}
+#[test]
+fn stopped() {
+    assert!(mock(vec![("guiDeckBrowser", json!(true))])
+        .run("stop", None, None)
+        .unwrap()
+        .is_null())
+}
+#[test]
+fn absent_deck() {
+    assert!(mock(vec![("guiDeckReview", json!(false))])
+        .run("start", None, None)
+        .is_err())
+}
+#[test]
+fn invalid_commands() {
+    let a = mock(vec![]);
+    for cmd in ["delete", "sync", "", "Grade"] {
+        assert!(a.run(cmd, None, None).is_err())
+    }
+}
+#[test]
+fn invalid_grades() {
+    let a = mock(vec![]);
+    for n in [None, Some(0), Some(5), Some(-1)] {
+        assert!(a.run("grade", Some(json!({"id":1})), n).is_err())
+    }
+}
+#[test]
+fn backoff_caps() {
+    assert_eq!(
+        (1..=8).map(backoff).collect::<Vec<_>>(),
+        [2, 4, 8, 16, 32, 60, 60, 60]
+    )
+}
+#[test]
+fn incompatible_cards() {
+    for (field, val) in [
+        ("buttons", json!([1, 2])),
+        ("question", json!("")),
+        ("answer", Value::Null),
+        ("cardId", json!("x")),
+        ("answer", json!("x".repeat(33000))),
+    ] {
+        let mut c = sample(3);
+        c[field] = val;
+        assert!(mock(vec![("guiCurrentCard", c)]).current().is_err())
+    }
+}
+fn read(c: &mut Client) -> Value {
+    c.query_one("select dt2.read_card()", &[]).unwrap().get(0)
+}
+fn send(c: &mut Client, s: &str) -> String {
+    c.query_one(
+        &format!("select dt2.submit(ticket,{s}) from dt2.session"),
+        &[],
+    )
+    .unwrap()
+    .get(0)
+}
+#[test]
+#[ignore = "fresh local postgres only"]
+fn database_lifecycle() -> Result<()> {
+    let url = env::var("TEST_DATABASE_URL")?;
+    let mut c = Client::connect(&url, postgres::NoTls)?;
+    ensure!(
+        !c.query_one(
+            "select exists(select from pg_namespace where nspname='dt2')",
+            &[]
+        )?
+        .get::<_, bool>(0),
+        "use a fresh test database"
+    );
+    c.batch_execute(SCHEMA)?;
+    c.batch_execute(SCHEMA)?;
+    let mut peer = Client::connect(&url, postgres::NoTls)?;
+    peer.batch_execute("listen dt2_in")?;
+    assert_eq!(read(&mut c)["phase"], "idle");
+    assert_eq!(send(&mut c, "'grade',3"), "rejected");
+    assert_eq!(send(&mut c, "'start'"), "queued");
+    assert!(peer
+        .notifications()
+        .timeout_iter(Duration::from_secs(2))
+        .next()?
+        .is_some());
+    assert!(claim(&mut c)?);
+    assert!(!claim(&mut peer)?);
+    review(
+        &mut c,
+        &Mutex::new(mock(vec![
+            ("guiDeckReview", json!(true)),
+            ("guiCurrentCard", sample(1)),
+        ])),
+    )?;
+    let ticket = read(&mut c)["ticket"].as_str().unwrap().to_string();
+    for arg in [
+        "'grade',0",
+        "'grade',5",
+        "'grade',null",
+        "'start'",
+        "'stop',2",
+        "'drop'",
+    ] {
+        assert_eq!(send(&mut c, arg), "rejected")
+    }
+    assert_eq!(send(&mut c, "'grade',3"), "queued");
+    assert_eq!(send(&mut peer, "'grade',3"), "rejected");
+    assert!(claim(&mut c)?);
+    let mut steps = grade(json!(true));
+    steps.push(("guiCurrentCard", sample(2)));
+    review(&mut c, &Mutex::new(mock(steps)))?;
+    assert_eq!(read(&mut c)["card"]["id"], 2);
+    assert_eq!(
+        peer.query_one("select dt2.submit($1::text::uuid,'grade',3)", &[&ticket])?
+            .get::<_, String>(0),
+        "rejected"
+    );
+    let sync = Mutex::new(mock(vec![("sync", json!("error")), ("sync", Value::Null)]));
+    assert!(sync_once(&mut c, &sync).is_err());
+    assert!(sync_once(&mut c, &sync)?);
+    assert!(!sync_once(&mut c, &sync)?);
+    assert_eq!(send(&mut c, "'grade',3"), "queued");
+    assert!(claim(&mut c)?);
+    recover(&mut peer)?;
+    recover(&mut peer)?;
+    assert_eq!(read(&mut c)["phase"], "inspect");
+    assert!(!claim(&mut c)?);
+    assert_eq!(send(&mut c, "'grade',3"), "rejected");
+    assert_eq!(send(&mut c, "'stop'"), "queued");
+    assert!(claim(&mut c)?);
+    review(
+        &mut c,
+        &Mutex::new(mock(vec![("guiDeckBrowser", json!(true))])),
+    )?;
+    assert_eq!(read(&mut c)["phase"], "done");
+    let page = status(
+        &mut c,
+        &Mutex::new(mock(vec![("deckNames", json!(["Sandbox"]))])),
+    )?;
+    assert!(page.contains("Finished") && !page.contains("testkey") && !page.contains(&ticket));
+    Ok(())
+}
