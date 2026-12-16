@@ -1,0 +1,11 @@
+/decktalk
+.DS_Store
+.env*
+*.cer
+*.pem
+*.key
+*.log
+*.json
+*.apkg
+*.colpkg
+*.anki2
