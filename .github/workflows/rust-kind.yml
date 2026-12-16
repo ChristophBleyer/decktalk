@@ -26,7 +26,7 @@ jobs:
       - run: cargo test --locked -- --ignored
         env:
           TEST_DATABASE_URL: postgres://postgres:localtest@127.0.0.1/postgres
-      - run: bash -n up.sh && docker build -t decktalk:ci .
+      - run: bash check-scripts.sh && docker build -t decktalk:ci .
       - name: Validate Kubernetes objects against a disposable cluster
         run: |
           kind create cluster --name decktalk --wait 120s
