@@ -26,6 +26,10 @@ cargo test --locked -- --ignored
 The DB test creates a dt2 schema and expects a fresh database each run. Application connections use verified TLS and session pooling. The database row stores a single active session. Inspect interrupted writes in Anki before resuming.
 
 
+## Send a diagnostic snapshot
+
+The Rust service initializes and upgrades the database schema automatically. In [local status](http://127.0.0.1:8766/) select **Review local snapshot** and then **Flush once to Supabase**. Only this action saves diagnostics to `dt2.diagnostics`. It includes one metrics sample and up to 5,000 structured events from this process. Keep the ID for lookup using authorized SQL access. [Lookup, deletion and privacy](https://christophbleyer.github.io/decktalk/#diagnostics).
+
 ## Export logs and metrics
 
 Run from any Terminal before deleting or replacing the cluster.

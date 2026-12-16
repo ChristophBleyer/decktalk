@@ -3,11 +3,27 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 pub static RETRIES: AtomicU64 = AtomicU64::new(0);
 pub static ACCEPTED: AtomicU64 = AtomicU64::new(0);
 pub static REVIEW_MS: AtomicU64 = AtomicU64::new(0);
+use std::collections::VecDeque;
+const CAP: usize = 5000;
+static RECENT: Mutex<VecDeque<Value>> = Mutex::new(VecDeque::new());
+pub fn recent() -> Vec<Value> {
+    RECENT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .cloned()
+        .collect()
+}
 pub fn log(event: &'static str, value: u64) {
-    eprintln!(
-        "{}",
-        json!({"event":event,"value":value,"unix":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()})
-    );
+    let record = json!({"event":event,"value":value,"unix":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()});
+    eprintln!("{record}");
+    // Only fixed event names and numbers are emitted. Never collect arbitrary stderr.
+    if let Ok(mut ring) = RECENT.lock() {
+        if ring.len() >= CAP {
+            ring.pop_front();
+        }
+        ring.push_back(record);
+    }
 }
 pub const NAMES: [&str; 8] = [
     "sessions",

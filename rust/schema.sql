@@ -50,3 +50,17 @@ count(score) as grades,count(*) filter(where score=1) as again,
 count(*) filter(where score=2) as hard,count(*) filter(where score=3) as good,
 count(*) filter(where score=4) as easy,count(*) filter(where uncertain) as inspections
 from dt2.activity where at_time >= date_trunc('day',now(),'Europe/Berlin');
+
+-- Diagnostic snapshots are separate from review state. Only the dashboard
+-- confirmation path inserts rows. Never enqueue uploads in session triggers.
+create table if not exists dt2.diagnostics (
+  id uuid primary key,
+  uploaded_at timestamptz not null default clock_timestamp(),
+  snapshot jsonb not null check (jsonb_typeof(snapshot->'logs')='array'
+    and jsonb_typeof(snapshot->'metrics')='string'
+    and snapshot ?& array['logs','metrics']
+    and octet_length(snapshot::text) <= 2097152)
+);
+revoke all on dt2.diagnostics from public;
+alter table dt2.diagnostics enable row level security;
+create index if not exists diagnostics_uploaded_at on dt2.diagnostics(uploaded_at desc);

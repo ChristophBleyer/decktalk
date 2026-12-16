@@ -103,13 +103,27 @@ brew install kind kubectl</pre>
   Review <-->|"AnkiConnect"| Anki["Anki Desktop"]
   Sync -->|"Request sync"| Anki
   Anki <--> Cloud["AnkiWeb"]
-  UI -.-> DB
+  UI -.->|"Metrics read · manual diagnostic upload"| DB
   UI -.-> Anki</pre></div>
 <p>One Rust process runs separate workers. PostgreSQL holds the current card and a single-use ticket. ChatGPT must read the next card through its connector. A database notification cannot make Live speak by itself. Sync requests share access to Anki with review operations and can briefly delay them.</p></section>
 <section id="help"><small>06 / Support</small><h2>When something stalls</h2>
 <details><summary>The installer stops before setup</summary><p>Check that Docker Desktop is running and you have free space for the image. On a checksum failure, stop and download a fresh installer from Releases. Never skip the check. For invalid credentials run <code>~/.decktalk/decktalk configure</code> after installation.</p></details>
 <details><summary>ChatGPT asks for approval or cannot write</summary><p>Check project access and try the same chat in text mode. A successful read does not prove a write will work. If Live needs a tap for each rating, stop the hands-free trial. Do not grant wider account access to bypass prompts.</p></details>
 <details><summary>Grade recorded but the next card is missing</summary><p>Ask ChatGPT to check the current card again. If the dashboard says Finished, check whether any cards are due. If it says Inspect, compare Anki history before restarting. Avoid submitting the rating twice.</p></details>
+<h3 id="diagnostics">Send one diagnostic snapshot</h3>
+<p>When you need help, you can save a snapshot to your own Supabase project. Rust sets up the private <code>dt2.diagnostics</code> table on startup, including on upgrade. No SQL setup, extra keys or manual migration. If you already installed DeckTalk, repeat <a href="#run">step 3</a> between sessions to get the new dashboard.</p>
+<ol><li>Open <a href="http://127.0.0.1:8766/">127.0.0.1:8766</a> and choose <b>Review local snapshot</b>. Inspect the exact data. It includes a metrics sample and up to 5,000 structured events since the current process started. It excludes card text, passwords, audio and raw container output.</li>
+<li>Choose <b>Cancel</b> to discard the view or <b>Flush once to Supabase</b> within five minutes. Only that confirmation uploads the snapshot. There is no scheduled upload or automatic retry. Normal review state and daily activity are still kept in the project.</li>
+<li>Copy the snapshot ID. In a chat with authorized SQL access to your project, ask “Read only my DeckTalk diagnostic snapshot with this ID and explain any failures.” The ID alone grants no access.</li></ol>
+<details><summary>Check an upload or delete a snapshot</summary>
+<p>Snapshots remain until deleted and are visible to privileged database users. In the Supabase SQL editor replace YOUR-ID with the UUID. If an upload is unconfirmed, check for the row first.</p>
+<pre>select uploaded_at, snapshot
+from dt2.diagnostics
+where id = 'YOUR-ID'::uuid;</pre>
+<p>Remove a snapshot you no longer need with this separate command.</p>
+<pre>delete from dt2.diagnostics
+where id = 'YOUR-ID'::uuid;</pre>
+<p>If the database cannot be reached, export locally instead. A restart clears the in-memory event buffer.</p></details>
 <h3>Export logs and metrics</h3>
 <p>From any Terminal window, run one of these commands while the cluster exists. No extra monitoring stack is required.</p>
 <pre># Unfiltered application logs and Prometheus text

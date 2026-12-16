@@ -173,8 +173,29 @@ fn database_lifecycle() -> Result<()> {
         .get::<_, bool>(0),
         "use a fresh test database"
     );
+    // Check a clean install in a transaction, then upgrade a pre-diagnostics DB.
+    {
+        let mut tx = c.transaction()?;
+        tx.batch_execute(SCHEMA)?;
+        assert_eq!(
+            tx.query_one("select count(*) from dt2.diagnostics", &[])?
+                .get::<_, i64>(0),
+            0
+        );
+        tx.rollback()?;
+    }
+    let old = SCHEMA.split_once("-- Diagnostic snapshots").unwrap().0;
+    c.batch_execute(old)?;
+    let before = read(&mut c);
     c.batch_execute(SCHEMA)?;
     c.batch_execute(SCHEMA)?;
+    assert_eq!(read(&mut c), before);
+    assert!(c
+        .query_one(
+            "select relrowsecurity from pg_class where oid='dt2.diagnostics'::regclass",
+            &[]
+        )?
+        .get::<_, bool>(0));
     let mut peer = Client::connect(&url, postgres::NoTls)?;
     peer.batch_execute("listen dt2_in")?;
     assert_eq!(read(&mut c)["phase"], "idle");
@@ -247,8 +268,61 @@ fn database_lifecycle() -> Result<()> {
     assert!(
         !metrics.contains(&ticket) && !metrics.contains("testkey") && !metrics.contains("Sandbox")
     );
+    let count = |client: &mut Client| {
+        client
+            .query_one("select count(*) from dt2.diagnostics", &[])
+            .unwrap()
+            .get::<_, i64>(0)
+    };
+    assert_eq!(count(&mut c), 0);
+    let mut pending = diagnostics::Pending::default();
+    assert!(pending.flush(&mut c, "missing").is_err());
+    let first = pending.preview(&mut c)?;
+    let displayed = pending.preview(&mut c)?;
+    assert!(pending
+        .flush(&mut c, first["id"].as_str().unwrap())
+        .is_err());
+    assert_eq!(count(&mut c), 0);
+    let id = displayed["id"].as_str().unwrap();
+    let payload = &displayed["snapshot"];
+    assert_eq!(payload["metrics"], metrics);
+    assert!(!payload["logs"].as_array().unwrap().is_empty());
+    for secret in ["testkey", "Sandbox", &ticket, "question", "answer"] {
+        assert!(!payload["logs"].to_string().contains(secret));
+    }
+    log("sync_request_accepted", 1);
+    pending.flush(&mut c, id)?;
+    assert!(pending.flush(&mut c, id).is_err());
+    assert_eq!(count(&mut c), 1);
+    assert_eq!(
+        &peer
+            .query_one(
+                "select snapshot from dt2.diagnostics where id=$1::text::uuid",
+                &[&id]
+            )?
+            .get::<_, Value>(0),
+        payload
+    );
+    c.batch_execute(SCHEMA)?;
+    assert_eq!(count(&mut c), 1);
     c.batch_execute("update dt2.activity set at_time=now()-interval '2 days'")?;
     assert_eq!(telemetry::daily(&mut c)?, [0; 8]);
     assert!(page.contains("Finished") && !page.contains("testkey") && !page.contains(&ticket));
     Ok(())
+}
+
+#[test]
+fn diagnostics_require_local_explicit_post() {
+    let host = "127.0.0.1:8766";
+    let origin = "http://127.0.0.1:8766";
+    assert!(diagnostics::allowed("POST", host, origin, "manual"));
+    for (method, h, o, action) in [
+        ("GET", host, origin, "manual"),
+        ("POST", host, "", "manual"),
+        ("POST", host, "https://other.invalid", "manual"),
+        ("POST", "other.invalid", origin, "manual"),
+        ("POST", host, origin, ""),
+    ] {
+        assert!(!diagnostics::allowed(method, h, o, action));
+    }
 }

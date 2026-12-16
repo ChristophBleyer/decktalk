@@ -8,6 +8,7 @@ use std::{
     time::Duration,
 };
 mod anki;
+mod diagnostics;
 mod telemetry;
 use anki::Anki;
 use std::sync::atomic::Ordering::Relaxed;
@@ -249,8 +250,12 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
     let web =
         tiny_http::Server::http("0.0.0.0:8080").map_err(|_| anyhow::anyhow!("bind failed"))?;
     let mut db = None;
+    let mut pending = diagnostics::Pending::default();
     for req in web.incoming_requests() {
         let (body, code) = match req.url() {
+            "/diagnostics/preview" | "/diagnostics/flush" => {
+                diagnostics::handle(&req, &mut db, &mut pending)
+            }
             "/metrics" => {
                 if db.is_none() {
                     db = connect().ok()
@@ -281,7 +286,9 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
             }
             _ => ("Unknown route".into(), 404),
         };
-        let mime = if req.url() == "/metrics" {
+        let mime = if req.url().starts_with("/diagnostics/") {
+            "Content-Type: application/json"
+        } else if req.url() == "/metrics" {
             "Content-Type: text/plain; version=0.0.4; charset=utf-8"
         } else {
             "Content-Type: text/html; charset=utf-8"
@@ -289,6 +296,8 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
         let _ = req.respond(
             tiny_http::Response::from_string(body)
                 .with_status_code(code)
+                .with_header("X-Frame-Options: DENY".parse::<tiny_http::Header>().unwrap())
+                .with_header("Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'".parse::<tiny_http::Header>().unwrap())
                 .with_header(mime.parse::<tiny_http::Header>().unwrap())
                 .with_header(
                     "Cache-Control: no-store"

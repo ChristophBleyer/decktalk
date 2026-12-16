@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="15">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeckTalk · Local status</title>
 <style>
 progress{width:100%;accent-color:#7aead4}body{background:#091627;color:#eff8ff;font:17px system-ui;margin:9vh auto;max-width:780px;padding:1.5rem}
@@ -6,6 +6,10 @@ header{color:#7aead4;font-weight:650;letter-spacing:.13em}h1{font-size:clamp(2re
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 section{padding:24px;border:1px solid #2e455d;border-radius:20px;background:#102338;color:#b1c9df}strong{display:block;color:white;font-size:1.35rem;margin-top:12px}
 p{color:#abc2d7;line-height:1.6}a{color:#7aead4}
+button{font:inherit;font-weight:650;border-radius:12px;padding:12px 16px;background:#7aead4;color:#091627;border:0;cursor:pointer;margin:6px 6px 0 0}
+button:disabled{opacity:.55}#cancel{background:#30465a;color:white}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#081628;padding:16px;border-radius:10px;font-size:13px}
+#result{overflow-wrap:anywhere;color:#7aead4}h2{letter-spacing:-.03em}
 </style><header>▥ &nbsp; DECKTALK / LOCAL</header><h1>Review status</h1>
 <main><section>kind · Deployment<strong>@cluster</strong></section><section>Supabase<strong>Connected</strong></section>
 <section>AnkiConnect<strong>@anki</strong></section><section>Session<strong>@phase</strong></section>
@@ -18,4 +22,41 @@ p{color:#abc2d7;line-height:1.6}a{color:#7aead4}
 <section>Easy<strong>@easy</strong><progress value="@easy" max="@grades"></progress></section></main>
 <p>DeckTalk activity only. An open session can outlive a call. Published questions may not have been read aloud. <a href="/metrics">Metrics ↗</a></p>
 <p>Refreshes every 15 seconds. Pending changes stay queued during retries. An accepted request does not confirm cloud completion. Check Anki for conflicts.</p>
-<a href="https://christophbleyer.github.io/decktalk/">Open the manual ↗</a></html>
+<section aria-labelledby="trouble"><h2 id="trouble">Share diagnostics</h2>
+<p>Manual upload only. Review up to 5,000 structured events since this process started and one metrics sample, including daily counts. No card text, passwords or keys. Anyone with sufficient database access can read a saved snapshot until you delete it.</p>
+<button id="preview">Review local snapshot</button>
+<div id="snapshot" hidden><p>Check what will be saved in your Supabase project. This snapshot expires in five minutes.</p>
+<pre id="payload" tabindex="0"></pre>
+<button id="flush">Flush once to Supabase</button><button id="cancel">Cancel</button></div>
+<p role="status" id="result"></p><button id="resume" hidden>Resume live dashboard</button></section>
+<script>
+const el=id=>document.getElementById(id);
+let paused=false,id;
+setInterval(()=>{if(!paused)location.reload()},15000);
+async function request(action){
+ const headers={'X-DeckTalk-Diagnostics':'manual'};
+ if(action==='flush')headers['X-DeckTalk-Snapshot']=id;
+ const r=await fetch('/diagnostics/'+action,{method:'POST',headers,cache:'no-store'});
+ if(!r.ok)throw Error();
+ return r.json()
+}
+el('preview').onclick=async()=>{
+ paused=true;el('preview').disabled=true;el('result').textContent='Preparing locally…';
+ try{
+  const data=await request('preview');id=data.id;
+  el('payload').textContent=JSON.stringify(data.snapshot,null,2);el('snapshot').hidden=false;
+  el('result').textContent='Nothing uploaded. Live refresh paused.';el('preview').hidden=true
+ }catch{el('result').textContent='Cannot prepare diagnostics. Try the local export instead.';el('resume').hidden=false}
+ finally{el('preview').disabled=false}
+};
+el('cancel').onclick=el('resume').onclick=()=>location.reload();
+el('flush').onclick=async()=>{
+ el('flush').disabled=el('cancel').disabled=true;
+ try{
+  const data=await request('flush');if(!data.saved)throw Error();
+  el('snapshot').hidden=true;el('payload').textContent='';
+  el('result').textContent='Saved once. Snapshot ID: '+id;
+ }catch{el('result').textContent='Upload unconfirmed. Check ID '+id+' before trying again. No automatic retry.'}
+ el('resume').hidden=false
+};
+</script><p><a href="https://christophbleyer.github.io/decktalk/">Open the manual ↗</a></p></html>
