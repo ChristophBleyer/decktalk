@@ -22,3 +22,22 @@ cargo test --locked -- --ignored
 The DB test creates a dt2 schema and expects a fresh database each run. Application connections use verified TLS and session pooling. The database row stores a single active session. Inspect interrupted writes in Anki before resuming.
 
 The original root Go launcher and cloud directory are archived prototypes. Avoid running them alongside the Rust deployment.
+
+## Export logs and metrics
+
+Run from the repo root before deleting or replacing the cluster.
+
+```bash
+bash rust/diagnose.sh --raw
+```
+
+The last line gives the private archive path under `~/.decktalk/diagnostics/`. Each timestamped export contains current and previous container logs (up to 5,000 available lines per container from the last 24 hours), one Prometheus scrape and a summary of pod readiness, restarts and missing streams. Log rotation may shorten the window. Previous logs only exist for a restarted container in the same pod.
+
+For a filtered archive use `bash rust/diagnose.sh`. Inspect any archive before sharing. Raw output may contain private data.
+
+```bash
+curl -fsS http://127.0.0.1:8766/metrics
+KUBECONFIG="$HOME/.decktalk/rust/kubeconfig" kubectl -n decktalk logs -f deploy/decktalk
+```
+
+Run `bash rust/check-scripts.sh` to test both exports with simulated inputs.
