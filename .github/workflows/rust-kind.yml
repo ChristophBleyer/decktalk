@@ -1,0 +1,34 @@
+name: Rust and kind checks
+on:
+  push:
+    paths: ['rust/**', '.github/workflows/rust-kind.yml']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: localtest
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 10
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - run: cargo fmt --check && cargo test --locked
+      - run: cargo test --locked -- --ignored
+        env:
+          TEST_DATABASE_URL: postgres://postgres:localtest@127.0.0.1/postgres
+      - run: bash -n up.sh && docker build -t decktalk:ci .
+      - name: Validate Kubernetes objects against a disposable cluster
+        run: |
+          kind create cluster --name decktalk --wait 120s
+          kubectl create namespace decktalk
+          sed -e 's/HOST_IPV4/192.0.2.1/' -e 's/BUILD_TAG/ci/' deploy.yaml | kubectl -n decktalk apply --dry-run=server -f -
