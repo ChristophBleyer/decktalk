@@ -8,7 +8,10 @@ use std::{
     time::Duration,
 };
 mod anki;
+mod telemetry;
 use anki::Anki;
+use std::sync::atomic::Ordering::Relaxed;
+use telemetry::{log, ACCEPTED, RETRIES, REVIEW_MS};
 const SCHEMA: &str = include_str!("../schema.sql");
 fn connect() -> Result<Client> {
     let mut tls = native_tls::TlsConnector::builder();
@@ -45,12 +48,23 @@ fn review(c: &mut Client, a: &Mutex<Anki>) -> Result<()> {
     )?;
     let cmd: &str = r.get(0);
     // Never replay an ambiguous external write after a crash.
+    let start = std::time::Instant::now();
     let result = a.lock().unwrap().run(cmd, r.get(1), r.get(2));
     let phase = match &result {
         Err(_) => "inspect",
         Ok(Value::Null) => "done",
         Ok(_) => "ready",
     };
+    let elapsed = start.elapsed().as_millis() as u64;
+    REVIEW_MS.store(elapsed, Relaxed);
+    log(
+        if phase == "inspect" {
+            "review_inspect_ms"
+        } else {
+            "review_processed_ms"
+        },
+        elapsed,
+    );
     let card = result.ok();
     c.execute(
         "update dt2.session set phase=$1,card=$2,ticket=gen_random_uuid(),
@@ -74,6 +88,8 @@ fn sync_once(c: &mut Client, a: &Mutex<Anki>) -> Result<bool> {
         "update dt2.session set requested=$1,last_request=now(),flush=(changed>$1 and flush)",
         &[&generation],
     )?;
+    ACCEPTED.fetch_add(1, Relaxed);
+    log("sync_request_accepted", 1);
     Ok(true)
 }
 fn backoff(n: u32) -> u64 {
@@ -89,6 +105,7 @@ fn workers(a: Arc<Mutex<Anki>>) -> Result<()> {
     c.batch_execute(SCHEMA)?;
     recover(&mut c)?;
     c.batch_execute("listen dt2_in")?;
+    log("listener_ready", 1);
     let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
     let (out, ready) = std::sync::mpsc::sync_channel::<()>(1);
     let (wake, flush) = std::sync::mpsc::sync_channel::<()>(1);
@@ -124,7 +141,8 @@ fn workers(a: Arc<Mutex<Anki>>) -> Result<()> {
                 Err(_) if d.is_closed() => panic!("sync database disconnected"),
                 Err(_) => {
                     failures += 1;
-                    eprintln!("sync request failed, retrying");
+                    RETRIES.fetch_add(1, Relaxed);
+                    log("sync_retry_seconds", backoff(failures));
                     backoff(failures)
                 }
             };
@@ -142,7 +160,7 @@ fn workers(a: Arc<Mutex<Anki>>) -> Result<()> {
 }
 fn main() -> Result<()> {
     std::panic::set_hook(Box::new(|_| {
-        eprintln!("worker stopped; restarting safely");
+        log("worker_stopped", 1);
         std::process::exit(1)
     }));
     let a = Arc::new(Mutex::new(Anki {
@@ -152,7 +170,11 @@ fn main() -> Result<()> {
     }));
     let api = a.clone();
     thread::spawn(move || dashboard(api).unwrap());
-    workers(a)
+    if workers(a).is_err() {
+        log("database_or_worker_failure", 1);
+        std::process::exit(1)
+    }
+    Ok(())
 }
 fn cluster() -> Result<String> {
     let base = "/var/run/secrets/kubernetes.io/serviceaccount";
@@ -192,7 +214,20 @@ fn status(c: &mut Client, a: &Mutex<Anki>) -> Result<String> {
         },
         Err(_) => "Busy",
     };
-    Ok(include_str!("status.html")
+    let mut html = include_str!("status.html").to_owned();
+    for (name, value) in telemetry::NAMES.iter().zip(telemetry::daily(c)?) {
+        html = html.replace(&format!("@{name}"), &value.to_string());
+    }
+    Ok(html
+        .replace(
+            "@open",
+            if matches!(r.get::<_, &str>(0), "ready" | "working" | "queued") {
+                "1"
+            } else {
+                "0"
+            },
+        )
+        .replace("@retries", &RETRIES.load(Relaxed).to_string())
         .replace("@cluster", &cluster().unwrap_or("Unknown".into()))
         .replace(
             "@phase",
@@ -216,6 +251,18 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
     let mut db = None;
     for req in web.incoming_requests() {
         let (body, code) = match req.url() {
+            "/metrics" => {
+                if db.is_none() {
+                    db = connect().ok()
+                }
+                match db.as_mut().and_then(|c| telemetry::metrics(c).ok()) {
+                    Some(body) => (body, 200),
+                    None => {
+                        db = None;
+                        ("metrics unavailable".into(), 503)
+                    }
+                }
+            }
             "/live" => ("up".to_owned(), 200),
             "/" => {
                 if db.is_none() {
@@ -234,14 +281,15 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
             }
             _ => ("Unknown route".into(), 404),
         };
+        let mime = if req.url() == "/metrics" {
+            "Content-Type: text/plain; version=0.0.4; charset=utf-8"
+        } else {
+            "Content-Type: text/html; charset=utf-8"
+        };
         let _ = req.respond(
             tiny_http::Response::from_string(body)
                 .with_status_code(code)
-                .with_header(
-                    "Content-Type: text/html; charset=utf-8"
-                        .parse::<tiny_http::Header>()
-                        .unwrap(),
-                )
+                .with_header(mime.parse::<tiny_http::Header>().unwrap())
                 .with_header(
                     "Cache-Control: no-store"
                         .parse::<tiny_http::Header>()
