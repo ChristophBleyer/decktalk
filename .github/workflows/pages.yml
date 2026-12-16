@@ -5,9 +5,8 @@ on:
     paths: ['docs/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
-  id-token: write
 concurrency:
   group: decktalk-pages
   cancel-in-progress: false
@@ -16,24 +15,37 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Check the published entry points
+          ref: main
+      - name: Validate and copy the manual to the Pages publishing branch
         run: |
+          set -euo pipefail
           test -s docs/logo.png
           for script in rust/up.sh rust/diagnose.sh; do
             test -s "$script"
             grep -Fq "$script" docs/index.html
           done
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
-      - name: Deploy main documentation
-        id: deployment
-        uses: actions/deploy-pages@v4
+          git fetch origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -R docs/. "$site/"
+          git -C "$site" add -A
+          if ! git -C "$site" diff --cached --quiet; then
+            git -C "$site" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish docs from $(git rev-parse --short HEAD)"
+            git -C "$site" push origin HEAD:refs/heads/gh-pages
+          fi
+      - name: Request Pages build and verify live HTML
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..30}; do
+            if curl -fsSL --max-time 8 "https://christophbleyer.github.io/decktalk/?build=$GITHUB_RUN_ID-$attempt" -o "$RUNNER_TEMP/live" && cmp -s docs/index.html "$RUNNER_TEMP/live"; then
+              echo "Live manual verified"
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1
