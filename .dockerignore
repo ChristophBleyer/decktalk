@@ -1,8 +1,0 @@
-*
-!*.go
-!go.mod
-!go.sum
-!schema.sql
-!cloud/
-cloud/*
-!cloud/worker.py
