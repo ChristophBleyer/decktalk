@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="15">
 <title>DeckTalk · Local status</title>
 <style>
-body{background:#091627;color:#eff8ff;font:17px system-ui;margin:9vh auto;max-width:780px;padding:1.5rem}
+progress{width:100%;accent-color:#7aead4}body{background:#091627;color:#eff8ff;font:17px system-ui;margin:9vh auto;max-width:780px;padding:1.5rem}
 header{color:#7aead4;font-weight:650;letter-spacing:.13em}h1{font-size:clamp(2rem,6vw,4rem);letter-spacing:-.05em}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 section{padding:24px;border:1px solid #2e455d;border-radius:20px;background:#102338;color:#b1c9df}strong{display:block;color:white;font-size:1.35rem;margin-top:12px}
@@ -9,6 +9,13 @@ p{color:#abc2d7;line-height:1.6}a{color:#7aead4}
 </style><header>▥ &nbsp; DECKTALK / LOCAL</header><h1>Review status</h1>
 <main><section>kind · Deployment<strong>@cluster</strong></section><section>Supabase<strong>Connected</strong></section>
 <section>AnkiConnect<strong>@anki</strong></section><section>Session<strong>@phase</strong></section>
-<section>Pending sync changes<strong>@count</strong></section><section>Last accepted request · UTC<strong>@time</strong></section></main>
+<section>Pending sync changes<strong>@count</strong></section><section>Last accepted request · UTC<strong>@time</strong></section><section>Sync errors since restart<strong>@retries</strong></section><section>Open review sessions<strong>@open / 1</strong></section></main>
+<h2>Today · Berlin time</h2><main><section>Sessions started<strong>@sessions</strong></section><section>Questions published<strong>@questions</strong></section><section>Confirmed grades<strong>@grades</strong></section><section>Needs inspection · events<strong>@inspections</strong></section></main>
+<h2>How you rated your cards</h2><main>
+<section>Again<strong>@again</strong><progress value="@again" max="@grades"></progress></section>
+<section>Hard<strong>@hard</strong><progress value="@hard" max="@grades"></progress></section>
+<section>Good<strong>@good</strong><progress value="@good" max="@grades"></progress></section>
+<section>Easy<strong>@easy</strong><progress value="@easy" max="@grades"></progress></section></main>
+<p>DeckTalk activity only. An open session can outlive a call. Published questions may not have been read aloud. <a href="/metrics">Metrics ↗</a></p>
 <p>Refreshes every 15 seconds. Pending changes stay queued during retries. An accepted request does not confirm cloud completion. Check Anki for conflicts.</p>
 <a href="https://christophbleyer.github.io/decktalk/">Open the manual ↗</a></html>
