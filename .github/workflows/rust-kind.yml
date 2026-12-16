@@ -1,7 +1,7 @@
 name: Rust and kind checks
 on:
   push:
-    paths: ['rust/**', '.github/workflows/rust-kind.yml']
+    paths: ['rust/**', 'packaging/**', '.github/workflows/rust-kind.yml']
   pull_request:
 permissions:
   contents: read
@@ -32,3 +32,55 @@ jobs:
           kind create cluster --name decktalk --wait 120s
           kubectl create namespace decktalk
           sed -e 's/HOST_IPV4/192.0.2.1/' -e 's/BUILD_TAG/ci/' deploy.yaml | kubectl -n decktalk apply --dry-run=server -f -
+      - run: cd .. && bash packaging/test.sh
+  bundle:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package native image
+        run: |
+          version="v$(awk -F'"' '/^version = /{print $2;exit}' rust/Cargo.toml)-build.$GITHUB_RUN_NUMBER"
+          docker build -t "decktalk:$version" rust
+          test "$(docker image inspect --format '{{.Architecture}}' "decktalk:$version")" = "${{ matrix.arch }}"
+          bash packaging/bundle.sh "${{ matrix.arch }}" "$version"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decktalk-${{ matrix.arch }}
+          path: decktalk-*.tar.gz
+          retention-days: 3
+  release:
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: decktalk-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: decktalk-*
+          merge-multiple: true
+      - name: Publish verified Mac installer and both images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="v$(awk -F'"' '/^version = /{print $2;exit}' rust/Cargo.toml)-build.$GITHUB_RUN_NUMBER"
+          arm=$(sha256sum decktalk-arm64.tar.gz | cut -d' ' -f1)
+          amd=$(sha256sum decktalk-amd64.tar.gz | cut -d' ' -f1)
+          sed -e "s/VERSION_TOKEN/$version/" -e "s/ARM_TOKEN/$arm/" -e "s/AMD_TOKEN/$amd/" packaging/install.sh > install.sh
+          bash -n install.sh
+          sha256sum install.sh decktalk-*.tar.gz > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh release create "$version" --target "$GITHUB_SHA" --latest --title "DeckTalk $version · Mac preview" --notes "Prebuilt kind images for Apple silicon and Intel. Setup and device test: https://christophbleyer.github.io/decktalk/" install.sh SHA256SUMS decktalk-*.tar.gz
+          gh release download "$version" -D "$RUNNER_TEMP/verify"
+          (cd "$RUNNER_TEMP/verify" && sha256sum --check SHA256SUMS)
