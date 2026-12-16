@@ -1,4 +1,5 @@
 /decktalk
+/rust/target/
 .DS_Store
 .env*
 *.cer
@@ -9,7 +10,6 @@
 *.apkg
 *.colpkg
 *.anki2
-
 __pycache__/
 *.pyc
 *.anki2-*

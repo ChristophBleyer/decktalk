@@ -1,4 +1,4 @@
-# DeckTalk · Rust preview
+# DeckTalk
 
 [Mac user manual](https://christophbleyer.github.io/decktalk/) · [Manual source](docs/index.html) · [Rust implementation](rust/)
 
@@ -21,7 +21,6 @@ cargo test --locked -- --ignored
 
 The DB test creates a dt2 schema and expects a fresh database each run. Application connections use verified TLS and session pooling. The database row stores a single active session. Inspect interrupted writes in Anki before resuming.
 
-The original root Go launcher and cloud directory are archived prototypes. Avoid running them alongside the Rust deployment.
 
 ## Export logs and metrics
 

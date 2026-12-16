@@ -1,7 +1,7 @@
 name: Rust and kind checks
 on:
   push:
-    paths: ['rust/**', 'packaging/**', '.github/workflows/rust-kind.yml']
+    paths: ['**.go', '**/go.mod', '**/go.sum', '**/go.work*', 'rust/**', 'packaging/**', '.github/workflows/rust-kind.yml']
   pull_request:
 permissions:
   contents: read
@@ -21,6 +21,13 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v4
+      - name: Require a Rust-only application tree
+        run: |
+          cd ..
+          if git ls-files | grep -E '([.]go$|(^|/)go[.](mod|sum|work|work[.]sum)$)'; then
+            echo "Unexpected legacy sources or modules"
+            exit 1
+          fi
       - run: rustup update stable && rustup default stable
       - run: cargo fmt --check && cargo test --locked
       - run: cargo test --locked -- --ignored
@@ -81,6 +88,6 @@ jobs:
           bash -n install.sh
           sha256sum install.sh decktalk-*.tar.gz > SHA256SUMS
           sha256sum --check SHA256SUMS
-          gh release create "$version" --target "$GITHUB_SHA" --latest --title "DeckTalk $version · Mac preview" --notes "Prebuilt kind images for Apple silicon and Intel. Setup and device test: https://christophbleyer.github.io/decktalk/" install.sh SHA256SUMS decktalk-*.tar.gz
+          gh release create "$version" --target "$GITHUB_SHA" --latest --title "DeckTalk $version · macOS" --notes "Prebuilt kind images for Apple silicon and Intel. Setup and device test: https://christophbleyer.github.io/decktalk/" install.sh SHA256SUMS decktalk-*.tar.gz
           gh release download "$version" -D "$RUNNER_TEMP/verify"
           (cd "$RUNNER_TEMP/verify" && sha256sum --check SHA256SUMS)
