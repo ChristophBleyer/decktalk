@@ -26,7 +26,9 @@ spec:
   strategy: {type: Recreate}
   selector: {matchLabels: {app: decktalk}}
   template:
-    metadata: {labels: {app: decktalk}}
+    metadata:
+      labels: {app: decktalk}
+      annotations: {decktalk.local/config-revision: "CONFIG_REVISION"}
     spec:
       serviceAccountName: decktalk
       terminationGracePeriodSeconds: 90

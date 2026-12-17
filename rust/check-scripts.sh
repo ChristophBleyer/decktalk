@@ -75,7 +75,7 @@ case "$1 $2" in "get clusters") echo decktalk;; "get kubeconfig") echo fake-kube
 STUB
 cat > "$tmp/kubectl" <<'STUB'
 #!/bin/bash
-if [[ "$*" == *" apply "* ]]; then cat >/dev/null; fi
+if [[ "$*" == *" apply "* ]]; then cat >> "$HOME/applied-manifests"; fi
 STUB
 cat > "$tmp/curl" <<'STUB'
 #!/bin/bash
@@ -106,4 +106,7 @@ new=$(cat "$settings/config-current")
 test "$new" != "$active"
 test ! -d "$settings/$active"
 grep -qx 'My own deck' "$settings/$new/deck"
+grep -q "config-revision: \"$active-" "$HOME/applied-manifests"
+grep -q "config-revision: \"$new-" "$HOME/applied-manifests"
+! grep -q 'CONFIG_REVISION' "$HOME/applied-manifests"
 echo 'URI validation, certificate picker, private config, restart and atomic reconfiguration passed'

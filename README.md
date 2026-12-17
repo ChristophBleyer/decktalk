@@ -10,7 +10,7 @@ installer=$(mktemp) && curl --proto '=https' --proto-redir '=https' -fsSL https:
 
 The installer offers missing Homebrew tools, selects your CA certificate with a file picker, and accepts a single Session pooler URI plus the two private secrets. Press Return for DeckTalk Trial. Open [local status](http://127.0.0.1:8766/); the setup copies the tutor prompt to your clipboard. A successful sync request is not proof of cloud completion. Check the first real review on AnkiWeb. Live SQL access, approval frequency and Docker Desktop networking need a device trial.
 
-Restart with `~/.decktalk/decktalk start`, pause with `~/.decktalk/decktalk stop`, open the dashboard with `~/.decktalk/decktalk dashboard`, and copy the prompt anytime with `~/.decktalk/decktalk tutor`. Change settings with `~/.decktalk/decktalk configure`. Re-run the installer to upgrade. [Release assets and checksums](https://github.com/ChristophBleyer/decktalk/releases/latest).
+Restart with `~/.decktalk/decktalk start`, pause with `~/.decktalk/decktalk stop`, open the dashboard with `~/.decktalk/decktalk dashboard`, and copy the prompt anytime with `~/.decktalk/decktalk tutor`. Change settings with `~/.decktalk/decktalk configure`; the worker rolls out automatically when settings change. Re-run the installer to upgrade. [Release assets and checksums](https://github.com/ChristophBleyer/decktalk/releases/latest).
 
 ## Development
 

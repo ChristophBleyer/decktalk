@@ -29,6 +29,7 @@ if ! valid_ca "$ca"; then
   mv -f "$ca.tmp" "$ca"
 fi
 settings="$dir"
+generation=legacy
 if [[ -f "$dir/config-current" ]]; then
   generation=$(cat "$dir/config-current")
   [[ "$generation" =~ ^config\.[a-zA-Z0-9]+$ ]] || { echo "Invalid settings pointer."; exit 1; }
@@ -69,6 +70,7 @@ if [[ ! -s "$settings/deck" || ! -s "$settings/host" || ! -s "$settings/ref" || 
   trap - EXIT
   mv -f "$pointer" "$dir/config-current"
   settings="$staged"
+  generation="${staged##*/}"
   if [[ "$previous" = "$dir" ]]; then
     rm -f "$dir/"{host,ref,anki,password,deck}
   else
@@ -114,7 +116,10 @@ kube(){ kubectl --context kind-decktalk -n decktalk "$@"; }
 kubectl --context kind-decktalk create namespace decktalk --dry-run=client -o yaml | kubectl --context kind-decktalk apply -f -
 kube create secret generic decktalk --from-file=ca.pem="$ca" --from-file=anki="$settings/anki" --from-file=password="$settings/password" --dry-run=client -o yaml | kube apply --server-side -f -
 kube create configmap settings --from-literal=DB_USER="postgres.$ref" --from-literal=DB_HOST="$(cat "$settings/host")" --from-literal=DECK="$(cat "$settings/deck")" --dry-run=client -o yaml | kube apply -f -
-sed -e "s/HOST_IPV4/$ip/" -e "s/BUILD_TAG/$tag/" deploy.yaml | kube apply -f -
+ca_digest=$(openssl dgst -sha256 -r "$ca" | awk '{print $1}')
+[[ "$ca_digest" =~ ^[a-fA-F0-9]{64}$ ]] || { echo "Cannot fingerprint the CA certificate."; exit 1; }
+revision="$generation-$ca_digest"
+sed -e "s/HOST_IPV4/$ip/" -e "s/BUILD_TAG/$tag/" -e "s/CONFIG_REVISION/$revision/" deploy.yaml | kube apply -f -
 kube rollout status deployment/decktalk --timeout=180s
 url=http://127.0.0.1:8766
 for _ in {1..12}; do
