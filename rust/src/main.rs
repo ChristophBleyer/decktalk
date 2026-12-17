@@ -43,6 +43,16 @@ fn connect() -> Result<Client> {
     Ok(c)
 }
 fn heartbeat(c: &mut Client) -> Result<()> {
+    // Laptop sleep can expire the lease without breaking the TCP connection.
+    // Fence that old session before admitting any new requests.
+    if c.query_one(
+        "select coalesce(bridge_until<=clock_timestamp(),false) from dt2.session",
+        &[],
+    )?
+    .get::<_, bool>(0)
+    {
+        recover(c)?;
+    }
     c.batch_execute("update dt2.session set bridge_until=clock_timestamp()+interval '45 seconds'")?;
     Ok(())
 }
@@ -200,15 +210,26 @@ fn workers(mut c: Client, a: &Mutex<Anki>, stop: &AtomicBool) -> Result<()> {
     log("shutdown_complete", 1);
     Ok(())
 }
-fn main() -> Result<()> {
+fn install_signal_handlers() -> Result<()> {
     // The signal handler touches only a lock-free atomic. All I/O stays on normal threads.
     unsafe {
-        libc::signal(
-            libc::SIGTERM,
-            stop_signal as *const () as libc::sighandler_t,
+        ensure!(
+            libc::signal(
+                libc::SIGTERM,
+                stop_signal as *const () as libc::sighandler_t
+            ) != libc::SIG_ERR,
+            "SIGTERM handler failed"
         );
-        libc::signal(libc::SIGINT, stop_signal as *const () as libc::sighandler_t);
+        ensure!(
+            libc::signal(libc::SIGINT, stop_signal as *const () as libc::sighandler_t)
+                != libc::SIG_ERR,
+            "SIGINT handler failed"
+        );
     }
+    Ok(())
+}
+fn main() -> Result<()> {
+    install_signal_handlers()?;
     std::panic::set_hook(Box::new(|_| {
         log("worker_stopped", 1);
         std::process::exit(1)

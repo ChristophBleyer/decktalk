@@ -420,10 +420,19 @@ fn database_lifecycle() -> Result<()> {
     assert_eq!(read(&mut c)["phase"], "expired");
     assert_eq!(send(&mut c, "'grade',3"), "rejected");
     assert!(!claim(&mut c)?);
+    let sleeping_ticket = read(&mut c)["ticket"].as_str().unwrap().to_owned();
     c.batch_execute("update dt2.session set bridge_until=now()-interval '1 second'")?;
     assert_eq!(read(&mut c)["phase"], "offline");
     assert_eq!(send(&mut c, "'stop'"), "rejected");
     heartbeat(&mut c)?;
+    assert_eq!(
+        c.query_one(
+            "select dt2.submit($1::text::uuid,'stop')",
+            &[&sleeping_ticket]
+        )?
+        .get::<_, String>(0),
+        "rejected"
+    );
     assert_eq!(send(&mut c, "'stop'"), "queued");
     recover(&mut c)?;
     assert_eq!(read(&mut c)["phase"], "offline");
@@ -469,6 +478,67 @@ fn database_lifecycle() -> Result<()> {
     worker.join().unwrap();
     assert_eq!(read(&mut c)["phase"], "offline");
     assert_eq!(count(&mut c), 1);
+    // Spawn the real test executable in a separate process. SIGKILL after the
+    // durable claim (before the RPC) is allowed to lose the grade, never replay it.
+    use std::os::unix::process::ExitStatusExt;
+    heartbeat(&mut c)?;
+    c.batch_execute("update dt2.session set phase='ready',issued_at=now()")?;
+    let killed_ticket = read(&mut c)["ticket"].as_str().unwrap().to_owned();
+    assert_eq!(send(&mut c, "'grade',3"), "queued");
+    let child = || {
+        let mut cmd = std::process::Command::new(env::current_exe().unwrap());
+        cmd.args([
+            "--ignored",
+            "--exact",
+            "tests::process_fault_child",
+            "--nocapture",
+        ]);
+        cmd
+    };
+    let crashed = child().env("DECKTALK_FAULT_CHILD", "kill").status()?;
+    assert_eq!(crashed.signal(), Some(libc::SIGKILL));
+    assert_eq!(
+        c.query_one(
+            "select state from dt2.commands where ticket=$1::text::uuid",
+            &[&killed_ticket]
+        )?
+        .get::<_, String>(0),
+        "attempted"
+    );
+    recover(&mut c)?;
+    assert!(!claim(&mut c)?);
+    assert_eq!(
+        c.query_one(
+            "select state from dt2.commands where ticket=$1::text::uuid",
+            &[&killed_ticket]
+        )?
+        .get::<_, String>(0),
+        "uncertain"
+    );
+    c.batch_execute("update dt2.session set requested=changed")?;
+
+    // Actual SIGTERM delivered to an independent bridge supervisor.
+    let mut graceful = child().env("DECKTALK_FAULT_CHILD", "term").spawn()?;
+    wait_online(&mut c);
+    assert_eq!(
+        unsafe { libc::kill(graceful.id() as i32, libc::SIGTERM) },
+        0
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(status) = graceful.try_wait()? {
+            assert!(status.success());
+            break;
+        }
+        if Instant::now() >= deadline {
+            graceful.kill()?;
+            graceful.wait()?;
+            bail!("SIGTERM did not finish in time");
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(read(&mut c)["phase"], "offline");
+    assert_eq!(count(&mut c), 1);
     Ok(())
 }
 
@@ -486,4 +556,32 @@ fn diagnostics_require_local_explicit_post() {
     ] {
         assert!(!diagnostics::allowed(method, h, o, action));
     }
+}
+
+// Only invoked with the explicit fault-test marker by database_lifecycle.
+#[test]
+#[ignore = "child process for database fault injection"]
+fn process_fault_child() -> Result<()> {
+    let Ok(mode) = env::var("DECKTALK_FAULT_CHILD") else {
+        return Ok(());
+    };
+    let url = env::var("TEST_DATABASE_URL")?;
+    if mode == "kill" {
+        let mut db = Client::connect(&url, postgres::NoTls)?;
+        assert!(db
+            .query_one("select pg_try_advisory_lock(70213149)", &[])?
+            .get::<_, bool>(0));
+        assert!(claim(&mut db)?);
+        unsafe {
+            libc::raise(libc::SIGKILL);
+        }
+        bail!("SIGKILL returned");
+    }
+    ensure!(mode == "term", "unknown fault mode");
+    install_signal_handlers()?;
+    let engine = Mutex::new(mock(vec![]));
+    supervise(&engine, &STOP, || {
+        Ok(Client::connect(&url, postgres::NoTls)?)
+    });
+    Ok(())
 }
