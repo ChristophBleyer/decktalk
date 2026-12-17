@@ -36,7 +36,6 @@ if [[ -f "$dir/config-current" ]]; then
   settings="$dir/$generation"
   [[ -d "$settings" && ! -L "$settings" ]] || { echo "Missing settings. Restore or remove config-current."; exit 1; }
 fi
-configured=false
 if [[ ! -s "$settings/deck" || ! -s "$settings/host" || ! -s "$settings/ref" || ! -s "$settings/password" || ! -s "$settings/anki" || "${1:-}" = --configure ]]; then
   echo "Supabase → Connect → Session pooler (port 5432). Copy its URI."
   read -rsp "Paste session pooler URI: " uri; echo
@@ -77,7 +76,6 @@ if [[ ! -s "$settings/deck" || ! -s "$settings/host" || ! -s "$settings/ref" || 
     rm -rf "$previous"
   fi
   unset key password
-  configured=true
 fi
 # Validate saved settings as well, including configurations from earlier releases.
 chmod 600 "$settings/"{host,ref,anki,password,deck} "$ca"
@@ -132,10 +130,6 @@ echo "Local dashboard: $url"
 grep -q 'Supabase<strong>Connected' "$dir/status.html" || { echo "Waiting for Supabase. Check the dashboard; the service will keep reconnecting."; exit 1; }
 grep -q 'AnkiConnect<strong>Connected' "$dir/status.html" || { echo "Check Anki, the deck name and API key. See the dashboard."; exit 1; }
 sed "s/PROJECT_REF/$ref/g" tutor.txt >"$dir/tutor.txt"
-if [[ "$configured" = true ]] && command -v pbcopy >/dev/null; then
-  pbcopy <"$dir/tutor.txt"
-  echo "Tutor prompt copied. Paste it into a new ChatGPT chat."
-else
-  echo "Run ~/.decktalk/decktalk tutor to copy the tutor prompt."
-fi
+echo 'Open ChatGPT Live and say: Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.'
+echo "If you need the full prompt for text chat, run ~/.decktalk/decktalk tutor."
 if command -v open >/dev/null; then open "$url"; fi

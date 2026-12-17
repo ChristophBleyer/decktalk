@@ -22,6 +22,8 @@ extern "C" fn stop_signal(_: libc::c_int) {
     STOP.store(true, Ordering::SeqCst);
 }
 const SCHEMA: &str = include_str!("../schema.sql");
+const TUTOR: &str = include_str!("../tutor.txt");
+const PROTOCOL_VERSION: i32 = 1;
 fn connect() -> Result<Client> {
     let mut tls = native_tls::TlsConnector::builder();
     tls.add_root_certificate(native_tls::Certificate::from_pem(&fs::read(
@@ -157,6 +159,16 @@ fn backoff(n: u32) -> u64 {
 fn install_schema(c: &mut Client) -> Result<()> {
     let mut tx = c.transaction()?;
     tx.batch_execute(SCHEMA)?;
+    let instructions = TUTOR.replace("PROJECT_REF", "containing this instruction row");
+    tx.execute(
+        "insert into dt2.agent_instructions(singleton,protocol_version,product_version,instructions)
+        values(true,$1,$2,$3)
+        on conflict(singleton) do update set protocol_version=excluded.protocol_version,
+        product_version=excluded.product_version,instructions=excluded.instructions,updated_at=clock_timestamp()
+        where (dt2.agent_instructions.protocol_version,dt2.agent_instructions.product_version,dt2.agent_instructions.instructions)
+        is distinct from (excluded.protocol_version,excluded.product_version,excluded.instructions)",
+        &[&PROTOCOL_VERSION, &env!("CARGO_PKG_VERSION"), &instructions],
+    )?;
     tx.commit()?;
     Ok(())
 }

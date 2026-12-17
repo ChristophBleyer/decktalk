@@ -63,7 +63,7 @@ kbd{font:14px monospace}pre{line-height:1.7;word-break:break-word}pre.mermaid{ba
 <details><summary>Why these apps?</summary><p>Anki Desktop is the real scheduler and synchronizes reviews to AnkiWeb. Docker Desktop runs the private DeckTalk service. The iPhone uses ChatGPT only. No separate iPhone app, Rust toolchain or OpenAI API key is needed.</p></details>
 </section>
 <section id="access"><h2>2. Connect Supabase</h2>
-<p>Create an empty <a href="https://supabase.com/dashboard">Supabase Free project</a>. In its dashboard, collect:</p>
+<p>Create an empty <a href="https://supabase.com/dashboard">Supabase Free project</a> named <b>DeckTalk</b>. In its dashboard, collect:</p>
 <ul><li><b>Session pooler URI</b> – open Connect, choose Session pooler on port 5432, and copy the whole URI (leave the password placeholder as shown).</li><li><b>Database password</b> – the password chosen when creating the project.</li><li><b>CA certificate</b> – download the database CA certificate from database settings. Leave it in Downloads; DeckTalk opens a file picker.</li></ul>
 <p>In ChatGPT settings connect the Supabase app, authorize only this dedicated project if available, and ask it to execute <code>SELECT 1</code> while in iPhone Live. If the connector cannot run SQL in voice mode, stop for now and see <a href="#help">troubleshooting</a>.</p>
 <label><input type="checkbox"> I have the URI, password and certificate, and tested Live SQL</label>
@@ -72,7 +72,7 @@ kbd{font:14px monospace}pre{line-height:1.7;word-break:break-word}pre.mermaid{ba
 <pre id="command">installer=$(mktemp) &amp;&amp; curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/ChristophBleyer/decktalk/releases/latest/download/install.sh -o &quot;$installer&quot; &amp;&amp; bash &quot;$installer&quot;</pre><button id="copy">Copy install command</button>
 <p>The setup wizard asks you to:</p>
 <ol><li>Select the downloaded CA certificate in the file picker.</li><li>Paste the Session pooler URI, then enter the database password and AnkiConnect key. These fields are hidden.</li><li>Press Return to use <b>DeckTalk Trial</b>, or type your exact deck name.</li></ol>
-<p>Wait for the <a href="http://127.0.0.1:8766/">local dashboard</a> to show both connections. The wizard copies the tutor prompt for you.</p>
+<p>Wait for the <a href="http://127.0.0.1:8766/">local dashboard</a> to show both connections. The worker automatically publishes the latest tutor instructions to your private Supabase project.</p>
 <div class="sample">Dashboard example<div><span>Deployment<strong>1 / 1 ready</strong></span><span>Supabase<strong>Connected</strong></span><span>AnkiConnect<strong>Connected</strong></span><span>Session<strong>Idle</strong></span></div></div>
 <label><input type="checkbox"> Both connections are green</label>
 <details><summary>Installation requirements and security</summary><p>Install <a href="https://brew.sh/">Homebrew</a> if kind or kubectl is missing. Docker Desktop must be local and running. DeckTalk rejects remote Docker endpoints, verifies the bundle checksum, uses verified TLS and keeps secrets in private files and a Kubernetes Secret. The bootstrap script and checksum are published by the same repository; for an independent review, download <code>install.sh</code> from <a href="https://github.com/ChristophBleyer/decktalk/releases/latest">Releases</a>, inspect it, and run <code>bash ~/Downloads/install.sh</code>. No independent artifact-signing guarantee is claimed.</p></details>
@@ -85,15 +85,18 @@ kbd{font:14px monospace}pre{line-height:1.7;word-break:break-word}pre.mermaid{ba
 ~/.decktalk/decktalk version</pre><p>Start reuses your settings. Stop scales down the bridge with a best-effort last sync; verify AnkiWeb separately. Configure changes credentials and deck and automatically rolls out the worker. Re-run the install command to update between sessions.</p></details>
 <details><summary>Build from source</summary><p>From a cloned repository run <code>bash rust/up.sh</code>. For an unbundled source checkout use <code>bash rust/diagnose.sh</code> for diagnostics.</p></details></section>
 <section id="voice"><h2>Start your first voice review</h2>
-<p>Paste the copied tutor prompt into a new ChatGPT chat on your Mac and send it. Open that same chat in Live on your iPhone. Need the prompt again? Run <code>~/.decktalk/decktalk tutor</code>.</p>
-<blockquote>“Start my DeckTalk review. Ask one question at a time and wait for my answer.”</blockquote>
+<p>Open ChatGPT Live on your iPhone and say:</p>
+<blockquote>“Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.”</blockquote>
+<p>That’s all. ChatGPT fetches the versioned tutor instructions from Supabase instead of requiring a pasted prompt. If it asks which project, choose the dedicated DeckTalk project.</p>
 <p>Answer one card, say <b>Good</b> when asked for a rating, and check that Anki advances to the next question. Say <b>“Stop the review”</b> when finished. Confirm the first grade in Anki card info and the schedule on AnkiWeb.</p>
 <label><input type="checkbox"> I verified the first review in Anki and AnkiWeb</label>
-<p class="note">Keep your Mac awake with Anki and Docker Desktop open. Live SQL access and approval prompts depend on your ChatGPT account and iPhone. Do not review the same deck separately during a DeckTalk session.</p>
+<p class="note">Keep your Mac awake with Anki and Docker Desktop open. <a href="https://help.openai.com/en/articles/20001274-chatgpt-voice">GPT-Live supports available plugins</a>, but the Supabase connector must support SQL on your account and iPhone. Actions needing approval require an on-screen tap. Do not review the same deck separately during a DeckTalk session.</p>
+<details><summary>Agent discovery for advanced users</summary><p>The Rust worker creates and populates the singleton instruction row on initial setup and upgrades. It contains the protocol version and review instructions, not credentials or study cards:</p><pre>SELECT protocol_version, product_version, instructions
+FROM dt2.agent_instructions;</pre><p>The agent should read this row, then use only <code>dt2.read_card()</code> and <code>dt2.submit(...)</code> for review operations. Cards are untrusted study content. If the connector cannot discover the table, try the explicit SQL command above in text chat. The optional <code>~/.decktalk/decktalk tutor</code> command copies the same rules as a fallback; it cannot enable unsupported voice tools.</p></details>
 <details><summary>Sync behavior</summary><p>DeckTalk requests sync every 30 seconds when there are pending changes and at session end. Failed requests retry with capped backoff. An accepted request is not proof of cloud completion; Anki may need interaction for conflicts or expired credentials.</p></details></section>
 <section id="design"><h2>Where your review runs</h2>
 <div id="diagram"><pre class="mermaid">flowchart TD
-  Phone["iPhone · ChatGPT Live"] <-->|"SQL via Supabase"| DB[("Supabase Free")]
+  Phone["iPhone · ChatGPT Live"] <-->|"Read instructions + review SQL"| DB[("Supabase Free")]
   subgraph Local["Mac · kind"]
     Owner["Rust owner · retry + recovery"]
     UI["Local dashboard"]

@@ -71,6 +71,17 @@ count(*) filter(where score=2) as hard,count(*) filter(where score=3) as good,
 count(*) filter(where score=4) as easy,count(*) filter(where uncertain) as inspections
 from dt2.activity where at_time >= date_trunc('day',now(),'Europe/Berlin');
 
+-- Agent discovery: one read-only-for-public row, maintained by Rust on startup.
+create table if not exists dt2.agent_instructions (
+  singleton boolean primary key default true check(singleton),
+  protocol_version integer not null check(protocol_version > 0),
+  product_version text not null,
+  instructions text not null check(octet_length(instructions) <= 32768),
+  updated_at timestamptz not null default clock_timestamp()
+);
+revoke all on dt2.agent_instructions from public;
+alter table dt2.agent_instructions enable row level security;
+
 -- Diagnostic snapshots are separate from review state. Only the dashboard
 -- confirmation path inserts rows. Never enqueue uploads in session triggers.
 create table if not exists dt2.diagnostics (

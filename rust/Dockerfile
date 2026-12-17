@@ -1,6 +1,6 @@
 FROM rust:1-trixie AS build
 WORKDIR /work
-COPY Cargo.toml Cargo.lock schema.sql ./
+COPY Cargo.toml Cargo.lock schema.sql tutor.txt ./
 COPY src src
 RUN cargo test --locked && cargo build --release --locked
 FROM debian:trixie-slim

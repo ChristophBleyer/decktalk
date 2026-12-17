@@ -229,6 +229,45 @@ fn database_lifecycle() -> Result<()> {
             &[]
         )?
         .get::<_, bool>(0));
+    install_schema(&mut c)?;
+    let agent = c.query_one("select protocol_version,product_version,instructions,updated_at::text from dt2.agent_instructions", &[])?;
+    assert!(c
+        .query_one(
+            "select relrowsecurity from pg_class where oid='dt2.agent_instructions'::regclass",
+            &[]
+        )?
+        .get::<_, bool>(0));
+    assert_eq!(agent.get::<_, i32>(0), PROTOCOL_VERSION);
+    assert_eq!(agent.get::<_, String>(1), env!("CARGO_PKG_VERSION"));
+    let instructions: String = agent.get(2);
+    assert!(
+        instructions.contains("containing this instruction row")
+            && instructions.contains("dt2.read_card()")
+            && instructions.contains("dt2.submit")
+    );
+    for secret in ["PROJECT_REF", "testkey", "Sandbox"] {
+        assert!(!instructions.contains(secret));
+    }
+    let timestamp: String = agent.get(3);
+    install_schema(&mut c)?;
+    assert_eq!(
+        c.query_one("select count(*) from dt2.agent_instructions", &[])?
+            .get::<_, i64>(0),
+        1
+    );
+    assert_eq!(
+        c.query_one("select updated_at::text from dt2.agent_instructions", &[])?
+            .get::<_, String>(0),
+        timestamp
+    );
+    // Simulate an older or changed instruction row: Rust restores the canonical protocol.
+    c.batch_execute("update dt2.agent_instructions set instructions='obsolete'")?;
+    install_schema(&mut c)?;
+    assert_eq!(
+        c.query_one("select instructions from dt2.agent_instructions", &[])?
+            .get::<_, String>(0),
+        instructions
+    );
     let mut peer = Client::connect(&url, postgres::NoTls)?;
     peer.batch_execute("listen dt2_in")?;
     assert_eq!(read(&mut c)["phase"], "idle");

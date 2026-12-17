@@ -92,8 +92,10 @@ grep -qx 'abc123' "$settings/$active/ref"
 grep -qx 'aws-0-test.pooler.supabase.com' "$settings/$active/host"
 grep -qx 'DeckTalk Trial' "$settings/$active/deck"
 test "$(stat -c '%a' "$settings/$active/password" 2>/dev/null || stat -f '%Lp' "$settings/$active/password")" = 600
-grep -q 'project abc123' "$HOME/clipboard"
-! grep -q 'private-db-password\|private-anki-key' "$tmp/setup" "$HOME/clipboard"
+grep -q 'project abc123' "$settings/tutor.txt"
+grep -q 'dt2.agent_instructions' "$tmp/setup"
+test ! -e "$HOME/clipboard"
+! grep -q 'private-db-password\|private-anki-key' "$tmp/setup" "$settings/tutor.txt"
 for bad in 'postgres://postgres.abc:secret@aws-0-test.pooler.supabase.com:6543/postgres' 'postgres://postgres.abc:secret@aws-0-test.pooler.supabase.com.evil.invalid:5432/postgres' '$(touch CANARY)'; do
   if printf '%s\n' "$bad" | bash up.sh --configure >"$tmp/bad"; then exit 1; fi
   test "$(cat "$settings/config-current")" = "$active"
