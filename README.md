@@ -12,6 +12,28 @@ The installer offers missing Homebrew tools, selects your CA certificate with a 
 
 Restart with `~/.decktalk/decktalk start`, pause with `~/.decktalk/decktalk stop`, open the dashboard with `~/.decktalk/decktalk dashboard`, and copy the prompt as an optional fallback with `~/.decktalk/decktalk tutor`. The normal flow reads `SELECT protocol_version, product_version, instructions FROM dt2.agent_instructions;` directly from the project. The singleton row contains no secrets or cards and is maintained by Rust. Change settings with `~/.decktalk/decktalk configure`; the worker rolls out automatically when settings change. Re-run the installer to upgrade. [Release assets and checksums](https://github.com/ChristophBleyer/decktalk/releases/latest).
 
+## Architecture
+
+ChatGPT Live reads the versioned tutor instructions and exchanges review commands through the dedicated Supabase project. The local Rust worker owns grading and recovery; diagnostic uploads are explicitly initiated from the local dashboard.
+
+```mermaid
+flowchart TD
+  Phone["iPhone · ChatGPT Live"] <-->|"Read instructions + review SQL"| DB[("Supabase Free")]
+  subgraph Local["Mac · kind"]
+    Owner["Rust owner · retry + recovery"]
+    UI["Local dashboard"]
+    Disk[("Persistent local diagnostics")]
+  end
+  DB -->|"LISTEN + durable command journal"| Owner
+  Owner -->|"Commit attempt before grade"| DB
+  Owner -->|"Publish result + next ticket"| DB
+  Owner <-->|"AnkiConnect · serialized review and sync"| Anki["Anki Desktop"]
+  Anki <--> Cloud["AnkiWeb"]
+  Owner -->|"Bounded events + last metrics"| Disk
+  Disk --> UI
+  UI -.->|"Metrics read · explicit snapshot upload"| DB
+```
+
 ## Development
 
 From a source checkout, use `bash rust/up.sh` to build locally and `bash rust/diagnose.sh` for diagnostics.
