@@ -10,6 +10,7 @@ cat > "$tmp/docker" <<'STUB'
 #!/bin/bash
 case "$1" in
  info) echo "$TEST_ARCH";;
+ context) case "$2" in show) echo default;; inspect) echo unix:///var/run/docker.sock;; *) exit 2;; esac;;
  save) echo "$TEST_ARCH" >"$3";;
  load) grep -qx "$TEST_ARCH" "$3";;
  image) exit 0;;
@@ -38,4 +39,6 @@ for arch in arm64 amd64; do
  echo tamper >> "$HOME/$arch.tar.gz"
  if bash "$tmp/install"; then exit 1; fi
 done
-echo "Both simulated installers passed and rejected corrupt bundles"
+if DOCKER_HOST=tcp://example.invalid:2375 bash "$tmp/install" >"$tmp/remote"; then exit 1; fi
+grep -q 'local Docker Unix socket' "$tmp/remote"
+echo "Both simulated installers passed, rejected corrupt bundles and rejected remote Docker"

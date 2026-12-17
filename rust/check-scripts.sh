@@ -53,3 +53,57 @@ grep -q 'current logs unavailable' "$tmp/result"
 if bash up.sh >"$tmp/installer"; then exit 1; fi
 grep -q 'Start Docker Desktop' "$tmp/installer"
 echo "Export filtering, missing services and installer preflight passed"
+# Run the actual new setup flow with local command stubs and a disposable CA.
+mkdir -p "$HOME/Downloads"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=DeckTalk Fake CA'   -keyout "$tmp/test.key" -out "$HOME/Downloads/db.pem" >/dev/null 2>&1
+cat > "$tmp/osascript" <<'STUB'
+#!/bin/bash
+echo "$HOME/Downloads/db.pem"
+STUB
+cat > "$tmp/docker" <<'STUB'
+#!/bin/bash
+case "$1" in
+ context) case "$2" in show) echo default;; inspect) echo unix:///var/run/docker.sock;; *) exit 2;; esac;;
+ info|build) exit 0;;
+ exec) if [[ "$*" == *getent* ]]; then echo '192.0.2.1 STREAM host.docker.internal'; fi;;
+ *) exit 2;;
+esac
+STUB
+cat > "$tmp/kind" <<'STUB'
+#!/bin/bash
+case "$1 $2" in "get clusters") echo decktalk;; "get kubeconfig") echo fake-kubeconfig;; esac
+STUB
+cat > "$tmp/kubectl" <<'STUB'
+#!/bin/bash
+if [[ "$*" == *" apply "* ]]; then cat >/dev/null; fi
+STUB
+cat > "$tmp/curl" <<'STUB'
+#!/bin/bash
+echo '<section>Supabase<strong>Connected</strong></section><section>AnkiConnect<strong>Connected</strong></section>'
+STUB
+printf '#!/bin/sh\ncat > "$HOME/clipboard"\n' > "$tmp/pbcopy"
+printf '#!/bin/sh\nexit 0\n' > "$tmp/open"
+chmod +x "$tmp/"{osascript,docker,kind,kubectl,curl,pbcopy,open}
+uri='postgresql://postgres.abc123:[YOUR-PASSWORD]@aws-0-test.pooler.supabase.com:5432/postgres'
+printf '%s\n' "$uri" 'private-db-password' 'private-anki-key' '' | bash up.sh >"$tmp/setup"
+settings="$HOME/.decktalk/rust"
+active=$(cat "$settings/config-current")
+grep -qx 'abc123' "$settings/$active/ref"
+grep -qx 'aws-0-test.pooler.supabase.com' "$settings/$active/host"
+grep -qx 'DeckTalk Trial' "$settings/$active/deck"
+test "$(stat -c '%a' "$settings/$active/password" 2>/dev/null || stat -f '%Lp' "$settings/$active/password")" = 600
+grep -q 'project abc123' "$HOME/clipboard"
+! grep -q 'private-db-password\|private-anki-key' "$tmp/setup" "$HOME/clipboard"
+for bad in 'postgres://postgres.abc:secret@aws-0-test.pooler.supabase.com:6543/postgres' 'postgres://postgres.abc:secret@aws-0-test.pooler.supabase.com.evil.invalid:5432/postgres' '$(touch CANARY)'; do
+  if printf '%s\n' "$bad" | bash up.sh --configure >"$tmp/bad"; then exit 1; fi
+  test "$(cat "$settings/config-current")" = "$active"
+done
+test ! -e CANARY
+bash up.sh >"$tmp/restart"
+test "$(cat "$settings/config-current")" = "$active"
+printf '%s\n' "$uri" 'new-password' 'new-key' 'My own deck' | bash up.sh --configure >"$tmp/reconfigure"
+new=$(cat "$settings/config-current")
+test "$new" != "$active"
+test ! -d "$settings/$active"
+grep -qx 'My own deck' "$settings/$new/deck"
+echo 'URI validation, certificate picker, private config, restart and atomic reconfiguration passed'
