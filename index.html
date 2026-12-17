@@ -1,100 +1,131 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeckTalk · Mac setup and first voice review</title><link rel="icon" href="logo.png">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeckTalk — Quick start & user guide</title>
+<meta name="description" content="Set up DeckTalk on your Mac and review Anki cards by voice with ChatGPT on your iPhone.">
+<link rel="icon" href="logo.png">
 <style>
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;color:#122d3a;background:#f5f7f5;font:17px/1.6 system-ui,sans-serif}
-.wrap{max-width:1080px;padding:0 24px;margin:auto}header{background:#092638;color:white}
-nav,.brand,.links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{justify-content:space-between;padding:20px 0}.brand{font-size:21px;font-weight:750;gap:10px}
-nav a,header a{color:white;text-decoration:none}.links{font-size:15px}a{color:#00685f;text-underline-offset:3px}
-.hero{padding:52px 0 70px;background:radial-gradient(closest-side at 90% 50%,#14495a,transparent)}
-h1,h2,h3{line-height:1.13;letter-spacing:-.04em}h1{font-size:clamp(42px,7vw,85px);margin:14px 0 24px;max-width:850px}
-.hero p{max-width:610px;color:#c9dee7;font-size:19px}.tag,small{font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.11em;color:#7ce6c5}
-.cta,button{display:inline-block;background:#87f0cb;color:#092638;font-weight:700;border-radius:12px;padding:12px 19px;margin:12px 8px 0 0;border:0;cursor:pointer;font-size:16px}
-main{display:grid;grid-template-columns:215px minmax(0,1fr);gap:44px;padding:44px 0}
-aside{position:sticky;top:24px;align-self:start}aside a{display:block;padding:7px 0;text-decoration:none}
-section{margin-bottom:26px;border:1px solid #dfe7e5;background:white;padding:clamp(18px,4vw,36px);border-radius:20px;overflow-wrap:anywhere}
-h2{font-size:32px;margin:8px 0 22px}small{color:#206b62}h3{margin-top:30px;font-size:21px}li{margin:10px 0}
-pre,code{font:15px/1.55 ui-monospace,monospace}code{background:#eef4f3;padding:2px 4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;color:#d8fff1;background:#0a2c3b;padding:18px}
-.note,blockquote{margin:20px 0;padding:16px 21px;background:#fff2d6;border-radius:12px}blockquote{background:#e2f6ef}
-summary,label{cursor:pointer;font-weight:620}details{border-top:1px solid #dfebe8;padding:14px 0}
-label{display:block;margin:10px 0}input{accent-color:#067a67;width:18px;height:18px;vertical-align:middle}
-@media(max-width:780px){main{display:block;padding-top:18px}aside{display:none}.wrap{padding:0 14px}.hero{padding:30px 0}.links{gap:12px}ol,ul{padding-left:22px}}
-
-.wrap{max-width:1180px}header{background:radial-gradient(ellipse at 86% 54%,#174b54 0,transparent 50%),#0a1c2a}
-nav{border-bottom:1px solid #ffffff20}.hero{display:grid;grid-template-columns:1.28fr 1fr;gap:6%;align-items:center;padding:66px 0 84px;background:none}
-.hero h1{font-size:clamp(46px,6.1vw,83px);line-height:1;letter-spacing:-.065em}.hero em{font-family:Georgia,serif;color:#91f3d0;font-weight:400}
-.hero p{font-size:18px;max-width:470px}.cta{border-radius:40px;padding:13px 22px;margin-right:20px}
-.demo{background:#fffcf4;box-shadow:0 24px 70px #0004,9px -9px #8cd8c6,17px -17px #408385;color:#102d38;border-radius:22px;padding:30px;max-width:405px;margin-right:20px;transform:rotate(2deg)}
-.demo b{display:block;font:normal 35px/1.1 Georgia,serif;letter-spacing:-1px;margin:26px 0}
-.demo small{display:flex;justify-content:space-between;font-size:11px}.wave{display:flex;align-items:center;gap:4px;height:53px}.wave i{background:#16776e;border-radius:5px;width:5px}.demo button{background:#102d38;color:white;font-size:14px;border-radius:30px}
-#reply{color:#17665e;font-weight:600}.demo footer{display:flex;align-items:baseline;gap:16px}
-aside{font-size:15px}aside a:hover,aside a.active{color:#123d3b;font-weight:700;background:#d9f3eb;border-radius:8px;padding-left:9px}
-section{box-shadow:0 4px 18px #122d3a05}.note{font-size:16px;background:#f6f2e7}
-.track{margin:16px 0 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px}
-progress{accent-color:#13776d;flex:1;min-width:80px}#reset{margin:0;background:transparent;color:#15675d;padding:2px;font-size:14px;text-decoration:underline}
-label{padding:10px 12px;border-radius:10px;background:#ecf6f1}input{margin:0 10px 2px 0}
-label:has(input:checked){color:#226957;background:#d5f3e7}
-kbd{font:14px monospace}pre{line-height:1.7;word-break:break-word}pre.mermaid{background:white;padding:0;color:#163c48}
-.sample{background:#0b2333;border-radius:18px;padding:20px;color:#99ebd0;margin:20px 0}
-.sample div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.sample span{background:#163749;border-radius:12px;padding:14px;color:#bcced9;font-size:14px}.sample strong{display:block;color:white;font-size:19px}
-:focus-visible{outline:3px solid #e38a42;outline-offset:3px}.links a:hover{text-decoration:underline}
-@media(max-width:850px){.hero{grid-template-columns:1fr;gap:38px;padding:38px 6px 48px}.demo{transform:none;padding:22px;margin-right:17px}.demo b{font-size:29px;margin:18px 0}.hero p{font-size:17px}.hero h1{font-size:clamp(46px,10vw,66px)}.hero .cta{margin-right:10px}.hero a{font-size:14px}.sample span{padding:9px}.sample strong{font-size:16px}.wave{gap:3px}.links{font-size:14px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.hero>*{min-width:0}.wave i{min-width:0;flex-shrink:1}@media(max-width:370px){.hero h1{font-size:38px}.wave{gap:2px}.demo{padding:16px}.demo small{font-size:10px}.hero .cta{padding:11px 14px}}
-</style></head>
-<body><header><div class="wrap"><nav><div class="brand"><img src="logo.png" width="42" height="42" alt="">DeckTalk</div><div class="links"><a href="#voice">First review</a><a href="#design">Architecture</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub ↗</a></div></nav>
-<div class="hero"><div><span class="tag">DeckTalk for macOS</span><h1>Your Anki deck,<br><em>out loud.</em></h1>
-<p>Review cards by voice on your iPhone. Explain your answer, choose a rating and let Anki on your Mac schedule the next review.</p>
-<a class="cta" href="#setup">Set up my Mac ↓</a><a href="#run">Skip to install ↗</a></div>
-<div class="demo"><small>Sample card <span>Geography &nbsp; / &nbsp; 01</span></small><div class="wave" aria-hidden="true"><i style="height:5px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:28px"></i><i style="height:44px"></i><i style="height:52px"></i><i style="height:36px"></i><i style="height:24px"></i><i style="height:30px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:23px"></i><i style="height:33px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:29px"></i><i style="height:44px"></i><i style="height:37px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:19px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:6px"></i><i style="height:4px"></i></div><b>What’s the capital<br>of Japan?</b><footer><button id="reveal" aria-expanded="false">Reveal answer</button><span id="reply" aria-live="polite"></span></footer></div></div></div></header>
-<div class="wrap"><main><aside><small>Mac setup</small><a href="#setup">Prepare Anki</a><a href="#access">Connect Supabase</a><a href="#run">Install DeckTalk</a><a href="#voice">First voice review</a><a href="#design">05 · Architecture</a><a href="#help">06 · Troubleshooting</a></aside>
-<article><section id="setup"><h2>Get ready to review</h2>
-<p>Complete this one-time setup on your Mac. Next time, just run DeckTalk and open ChatGPT on your iPhone.</p>
-<div class="track"><progress id="progress" value="0" max="4"></progress><span id="count" aria-live="polite"></span><button id="reset">Reset</button></div>
-<h3>1. Install and prepare Anki</h3>
-<p>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and <a href="https://apps.ankiweb.net/">Anki Desktop</a>. If you use <a href="https://brew.sh/">Homebrew</a>, this command installs both:</p>
-<pre>brew install --cask docker-desktop anki</pre>
-<p>Open Anki, sign in to AnkiWeb and sync your backed-up collection. Create a test deck called <b>DeckTalk Trial</b> with a few Basic cards.</p>
-<p>In Anki, open Tools → Add-ons → Get Add-ons. Install <a href="https://ankiweb.net/shared/info/2055492159">2055492159</a> (AnkiConnect) and restart. Generate your private API key:</p>
-<pre>openssl rand -hex 32 | pbcopy</pre>
-<p>Open AnkiConnect’s Config, paste your clipboard into <code>apiKey</code>, keep <code>webBindAddress</code> at <code>127.0.0.1</code> and port 8765, and restart Anki. Keep the key for setup.</p>
-<label><input type="checkbox"> Anki is open and AnkiConnect is configured</label>
-<details><summary>Why these apps?</summary><p>Anki Desktop is the real scheduler and synchronizes reviews to AnkiWeb. Docker Desktop runs the private DeckTalk service. The iPhone uses ChatGPT only. No separate iPhone app, Rust toolchain or OpenAI API key is needed.</p></details>
+:root{color-scheme:light;--ink:#172e36;--muted:#526c73;--accent:#116b61;--line:#dce7e3;--paper:#fff;--bg:#f4f7f5}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--accent);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}h1,h2,h3{letter-spacing:-.04em;line-height:1.15}h1{font-size:clamp(42px,6.6vw,80px);margin:0 0 20px}h2{font-size:clamp(24px,3vw,32px);margin:0 0 18px}h3{font-size:19px;margin:20px 0 8px}p{margin:10px 0}ol,ul{padding-left:24px;margin:12px 0}li{margin:7px 0}strong{font-weight:680}
+.wrap{max-width:1120px;padding:0 24px;margin:0 auto}header{background:#0b2431;color:#f5fbf8}nav{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid #ffffff24}.brand{display:flex;align-items:center;gap:10px;color:white;font-size:23px;font-weight:730;text-decoration:none}.brand img{width:39px;height:39px;border-radius:10px}.navlinks{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.navlinks a{color:#d5eee7;text-decoration:none}
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:40px;align-items:center;padding:50px 0 62px}.hero h1 em{font-family:Georgia,serif;color:#a6f1d2;font-weight:400}.hero p{color:#d3e6e5;font-size:19px;max-width:530px}.hero .cta{display:inline-block;background:#9cf2d1;color:#0b2431;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:12px}.voice-card{border:1px solid #ffffff28;background:#173c48;border-radius:22px;padding:28px;box-shadow:0 12px 36px #0002}.voice-card span{display:block;color:#a6f1d2;font-size:14px;font-weight:650}.voice-card q{display:block;font:25px/1.35 Georgia,serif;margin:14px 0;color:#fff}.voice-card p{font-size:14px;color:#c9e0db;margin-bottom:0}
+main{display:grid;grid-template-columns:190px minmax(0,1fr);gap:30px;padding:32px 0 60px}aside{position:sticky;top:20px;align-self:start;font-size:14px}aside a{display:block;padding:7px 10px;text-decoration:none;border-radius:8px;color:#46635f}aside a.active,aside a:hover{background:#dcefe7;color:#125b50;font-weight:650}.nav-title{font-size:12px;font-weight:750;color:#5a7371;margin:15px 10px 4px;text-transform:uppercase;letter-spacing:.08em}
+section{padding:clamp(20px,4vw,32px);margin-bottom:20px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 3px 14px #17372d04;overflow-wrap:anywhere}.step-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}.step-head h2{margin:0}.number{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e6f4ed;color:#145d52;font-weight:750}.intro{color:var(--muted);max-width:650px}.track{display:flex;gap:10px;align-items:center;font-size:13px;margin:14px 0;color:var(--muted)}progress{accent-color:var(--accent);flex:1;min-width:40px;height:10px}button{font:inherit;cursor:pointer;border:0;border-radius:9px;font-weight:650}.reset{background:transparent;color:var(--accent);text-decoration:underline;padding:4px}.check{display:flex;gap:10px;align-items:center;margin-top:18px;padding:13px;background:#edf6f1;border-radius:10px;font-weight:600;cursor:pointer}.check input{width:19px;height:19px;accent-color:var(--accent);flex:none}.check:has(input:checked){background:#d8f0e2}
+.note{background:#edf5f2;padding:12px 16px;border-radius:10px;color:#38564f;font-size:15px;margin-top:16px}.warning{background:#fff4db;color:#624a22}.command{background:#102e3a;color:#ecfff8;border-radius:12px;margin:12px 0;overflow:hidden}.command pre{margin:0;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;color:inherit}.command .copy{display:block;margin:0 12px 12px auto;padding:7px 13px;background:#a5edd1;color:#0d342e;font-size:13px}pre,code{font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}code{background:#eef4f1;padding:2px 4px;border-radius:4px}pre{padding:14px;background:#f1f5f3;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap;color:#213e3b}blockquote{margin:12px 0;padding:16px 20px;background:#e8f5ed;border-left:4px solid #258c75;border-radius:6px 12px 12px 6px;font-size:20px;font-weight:650}
+details{border-top:1px solid var(--line);padding:11px 0;margin-top:10px}summary{cursor:pointer;color:var(--accent);font-weight:650}details[open] summary{margin-bottom:9px}.settings{margin:10px 0;display:grid;gap:7px}.settings div{padding:9px 13px;background:#f1f6f3;border-radius:7px}.settings code{background:none}.states{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.states div{background:#eff7f0;padding:11px 14px;border-radius:9px;font-size:14px;color:#46645a}.states strong{display:block;color:#155d41}.commands{margin:14px 0;display:grid;gap:8px}.cmd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#f2f6f4;border-radius:9px}.cmd-row code{padding:0;background:transparent;overflow-wrap:anywhere}.cmd-row button{background:#e0ede7;color:#145d52;padding:6px 10px;font-size:12px;flex:none}.cmd-row span{display:block;font-size:13px;color:var(--muted)}.help-list{display:grid;gap:8px}.help-list div{background:#f4f7f5;border-radius:10px;padding:13px 15px}.help-list b{display:block;color:#223f38}.help-list p{margin:3px 0;font-size:14px;color:#405b55}
+#diagram{margin:10px 0;overflow:auto}pre.mermaid{background:white;color:#234039;text-align:center;padding:0}pre.mermaid svg{max-width:100%;height:auto}.footer{color:#57706a;padding:20px 0 36px;font-size:13px}.footer a{color:#37675c}:focus-visible{outline:3px solid #c57d2a;outline-offset:3px}
+@media(max-width:800px){.hero{grid-template-columns:1fr;gap:24px;padding:30px 0 38px}.hero p{font-size:17px}.voice-card{padding:20px}.voice-card q{font-size:21px}main{display:block;padding-top:20px}aside{display:none}.wrap{padding:0 15px}.navlinks{gap:12px}.cmd-row{align-items:flex-start}}@media(max-width:420px){.states{grid-template-columns:1fr}.cmd-row code{font-size:12px}.hero h1{font-size:44px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk</a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a></div></nav>
+<div class="hero">
+<div><h1>Your Anki deck,<br><em>out loud.</em></h1><p>Review your cards on your iPhone with ChatGPT Live. Anki on your Mac grades and schedules the real cards.</p><a class="cta" href="#setup">Start the 4-step setup</a></div>
+<div class="voice-card"><span>After setup, just say</span><q>Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.</q><p>No copied tutor prompt. No separate iPhone app.</p></div>
+</div></div></header>
+<div class="wrap"><main>
+<aside aria-label="Guide navigation">
+<div class="nav-title">Quick start</div><a href="#setup">1. Prepare Mac</a><a href="#access">2. Connect Supabase</a><a href="#run">3. Install</a><a href="#voice">4. Start voice review</a>
+<div class="nav-title">Using DeckTalk</div><a href="#daily">Daily commands</a><a href="#help">Troubleshooting</a><a href="#diagnostics">Diagnostics</a><a href="#design">Architecture &amp; security</a>
+</aside>
+<article>
+<section id="setup">
+<div class="step-head"><span class="number">1</span><h2>Prepare your Mac</h2></div>
+<p class="intro">Mac running Anki and Docker Desktop, iPhone with ChatGPT, and a Supabase Free project.</p>
+<div class="track"><progress id="progress" max="4" value="0" aria-label="Setup progress"></progress><span id="count" aria-live="polite">0 of 4 complete</span><button class="reset" id="reset">Reset</button></div>
+<ol>
+<li>Install <a href="https://apps.ankiweb.net/">Anki</a> and <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a>. Back up and sync Anki. Create a Basic-card deck named <b>DeckTalk Trial</b>.</li>
+<li>Anki → <b>Tools → Add-ons → Get Add-ons</b> → <a href="https://ankiweb.net/shared/info/2055492159">2055492159</a> (AnkiConnect). Restart.</li>
+<li>Generate an API key in Terminal:</li>
+</ol>
+<div class="command"><pre id="keycmd">openssl rand -hex 32 | pbcopy</pre><button class="copy" data-copy="keycmd">Copy command</button></div>
+<p>In <b>AnkiConnect → Config</b>, edit these fields only. Paste your generated key, save it privately for step 3, and restart Anki.</p>
+<div class="settings"><div><code>"apiKey": "YOUR_GENERATED_KEY"</code></div><div><code>"webBindAddress": "127.0.0.1"</code></div><div><code>"webBindPort": 8765</code></div></div>
+<details><summary>Install with Homebrew instead</summary><p>Install <a href="https://brew.sh/">Homebrew</a> first if necessary.</p><div class="command"><pre id="brewcmd">brew install --cask docker-desktop anki</pre><button class="copy" data-copy="brewcmd">Copy command</button></div><p>The DeckTalk installer offers to install missing kind and kubectl via Homebrew. You do not need to install Rust, Git, or an OpenAI API client.</p></details>
+<p class="note warning">Keep AnkiConnect on 127.0.0.1. Never expose it publicly.</p>
+<label class="check"><input type="checkbox" data-step="anki"> Anki is open and AnkiConnect is configured</label>
 </section>
-<section id="access"><h2>2. Connect Supabase</h2>
-<p>Create an empty <a href="https://supabase.com/dashboard">Supabase Free project</a> named <b>DeckTalk</b>. In its dashboard, collect:</p>
-<ul><li><b>Session pooler URI</b> – open Connect, choose Session pooler on port 5432, and copy the whole URI (leave the password placeholder as shown).</li><li><b>Database password</b> – the password chosen when creating the project.</li><li><b>CA certificate</b> – download the database CA certificate from database settings. Leave it in Downloads; DeckTalk opens a file picker.</li></ul>
-<p>In ChatGPT settings connect the Supabase app, authorize only this dedicated project if available, and ask it to execute <code>SELECT 1</code> while in iPhone Live. If the connector cannot run SQL in voice mode, stop for now and see <a href="#help">troubleshooting</a>.</p>
-<label><input type="checkbox"> I have the URI, password and certificate, and tested Live SQL</label>
-<p class="note">Keep the database password and Anki key out of chat. The installer asks for them privately. Use a dedicated test project; connector permissions can be broad.</p></section>
-<section id="run"><h2>3. Install DeckTalk</h2><p>Paste this one command into Terminal. The installer offers to install missing kind and kubectl tools via Homebrew, opens Docker Desktop if needed, downloads the checked image bundle and starts DeckTalk.</p>
-<pre id="command">installer=$(mktemp) &amp;&amp; curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/ChristophBleyer/decktalk/releases/latest/download/install.sh -o &quot;$installer&quot; &amp;&amp; bash &quot;$installer&quot;</pre><button id="copy">Copy install command</button>
-<p>The setup wizard asks you to:</p>
-<ol><li>Select the downloaded CA certificate in the file picker.</li><li>Paste the Session pooler URI, then enter the database password and AnkiConnect key. These fields are hidden.</li><li>Press Return to use <b>DeckTalk Trial</b>, or type your exact deck name.</li></ol>
-<p>Wait for the <a href="http://127.0.0.1:8766/">local dashboard</a> to show both connections. The worker automatically publishes the latest tutor instructions to your private Supabase project.</p>
-<div class="sample">Dashboard example<div><span>Deployment<strong>1 / 1 ready</strong></span><span>Supabase<strong>Connected</strong></span><span>AnkiConnect<strong>Connected</strong></span><span>Session<strong>Idle</strong></span></div></div>
-<label><input type="checkbox"> Both connections are green</label>
-<details><summary>Installation requirements and security</summary><p>Install <a href="https://brew.sh/">Homebrew</a> if kind or kubectl is missing. Docker Desktop must be local and running. DeckTalk rejects remote Docker endpoints, verifies the bundle checksum, uses verified TLS and keeps secrets in private files and a Kubernetes Secret. The bootstrap script and checksum are published by the same repository; for an independent review, download <code>install.sh</code> from <a href="https://github.com/ChristophBleyer/decktalk/releases/latest">Releases</a>, inspect it, and run <code>bash ~/Downloads/install.sh</code>. No independent artifact-signing guarantee is claimed.</p></details>
-<details><summary>Everyday commands</summary>
-<pre>~/.decktalk/decktalk start
-~/.decktalk/decktalk stop
-~/.decktalk/decktalk dashboard
-~/.decktalk/decktalk tutor
-~/.decktalk/decktalk configure
-~/.decktalk/decktalk version</pre><p>Start reuses your settings. Stop scales down the bridge with a best-effort last sync; verify AnkiWeb separately. Configure changes credentials and deck and automatically rolls out the worker. Re-run the install command to update between sessions.</p></details>
-<details><summary>Build from source</summary><p>From a cloned repository run <code>bash rust/up.sh</code>. For an unbundled source checkout use <code>bash rust/diagnose.sh</code> for diagnostics.</p></details></section>
-<section id="voice"><h2>Start your first voice review</h2>
+<section id="access">
+<div class="step-head"><span class="number">2</span><h2>Connect Supabase &amp; ChatGPT</h2></div>
+<p>Create an empty <a href="https://supabase.com/dashboard">Supabase Free project</a> named <b>DeckTalk</b>. Collect:</p>
+<div class="settings"><div><b>Session pooler URI</b><br>Connect → Session pooler (5432). Copy the full URI with the password placeholder.</div><div><b>Database password</b><br>Your project’s database password, not account password.</div><div><b>CA certificate</b><br>Database Settings → download SSL certificate.</div></div>
+<p>ChatGPT → Settings → Apps/Plugins → Supabase. Authorize only DeckTalk if available. In iPhone Live, say:</p>
+<blockquote>“Use my DeckTalk Supabase project to execute SELECT 1.”</blockquote>
+<p class="note warning">Expected: 1. If SQL fails, stop and see <a href="#help">help</a>. Never paste secrets into chat.</p>
+<details><summary>Where are the URI and certificate?</summary><p>See Supabase's <a href="https://supabase.com/docs/guides/database/psql">official connection guide</a>. Choose the session pooler on port 5432, not the transaction pooler on 6543 or the direct connection. Do not edit the URI or disable TLS verification. The setup wizard selects the downloaded, unexpired PEM certificate.</p></details>
+<label class="check"><input type="checkbox" data-step="supabase"> I have the three items and Live can execute SQL</label>
+</section>
+<section id="run">
+<div class="step-head"><span class="number">3</span><h2>Install DeckTalk</h2></div>
+<p>Paste into Mac Terminal:</p>
+<div class="command"><pre id="command">installer=$(mktemp) &amp;&amp; curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/ChristophBleyer/decktalk/releases/latest/download/install.sh -o "$installer" &amp;&amp; bash "$installer"</pre><button class="copy" data-copy="command">Copy install command</button></div>
+<p>The wizard starts Docker if needed and asks for:</p>
+<ol><li>Downloaded CA certificate.</li><li>Pooler URI, database password, AnkiConnect key (hidden input).</li><li>Deck name (Return for DeckTalk Trial).</li></ol>
+<p>Wait for the <a href="http://127.0.0.1:8766/">local dashboard</a> (first start can take minutes):</p>
+<div class="states"><div>Supabase<strong>Connected</strong></div><div>AnkiConnect<strong>Connected</strong></div></div>
+<p class="note">DeckTalk creates database tables automatically. No manual SQL or OpenAI API key.</p>
+<details><summary>Requirements or installation failure?</summary><p>If Homebrew is needed, install it from <a href="https://brew.sh/">brew.sh</a>. The installer asks before installing kind and kubectl. Start Docker Desktop and complete any initial permission prompts. Use a local Docker Unix socket; remote Docker is rejected. If downloads fail a checksum check, download a fresh installer rather than bypassing verification.</p><p>Prefer to inspect the script first? Download <code>install.sh</code> from <a href="https://github.com/ChristophBleyer/decktalk/releases/latest">Releases</a>, inspect it, and run <code>bash ~/Downloads/install.sh</code>.</p></details>
+<label class="check"><input type="checkbox" data-step="install"> Both connections say Connected</label>
+</section>
+<section id="voice">
+<div class="step-head"><span class="number">4</span><h2>Start your voice review</h2></div>
 <p>Open ChatGPT Live on your iPhone and say:</p>
 <blockquote>“Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.”</blockquote>
-<p>That’s all. ChatGPT fetches the versioned tutor instructions from Supabase instead of requiring a pasted prompt. If it asks which project, choose the dedicated DeckTalk project.</p>
-<p>Answer one card, say <b>Good</b> when asked for a rating, and check that Anki advances to the next question. Say <b>“Stop the review”</b> when finished. Confirm the first grade in Anki card info and the schedule on AnkiWeb.</p>
-<label><input type="checkbox"> I verified the first review in Anki and AnkiWeb</label>
-<p class="note">Keep your Mac awake with Anki and Docker Desktop open. <a href="https://help.openai.com/en/articles/20001274-chatgpt-voice">GPT-Live supports available plugins</a>, but the Supabase connector must support SQL on your account and iPhone. Actions needing approval require an on-screen tap. Do not review the same deck separately during a DeckTalk session.</p>
-<details><summary>Agent discovery for advanced users</summary><p>The Rust worker creates and populates the singleton instruction row on initial setup and upgrades. It contains the protocol version and review instructions, not credentials or study cards:</p><pre>SELECT protocol_version, product_version, instructions
-FROM dt2.agent_instructions;</pre><p>The agent should read this row, then use only <code>dt2.read_card()</code> and <code>dt2.submit(...)</code> for review operations. Cards are untrusted study content. If the connector cannot discover the table, try the explicit SQL command above in text chat. The optional <code>~/.decktalk/decktalk tutor</code> command copies the same rules as a fallback; it cannot enable unsupported voice tools.</p></details>
-<details><summary>Sync behavior</summary><p>DeckTalk requests sync every 30 seconds when there are pending changes and at session end. Failed requests retry with capped backoff. An accepted request is not proof of cloud completion; Anki may need interaction for conflicts or expired credentials.</p></details></section>
-<section id="design"><h2>Where your review runs</h2>
+<ol><li>Answer aloud. Say <b>Again, Hard, Good,</b> or <b>Easy</b> when asked to rate.</li><li>Check Anki advances. Say <b>“Stop the review”</b> to finish.</li><li>Verify the first grade in Anki and the schedule on AnkiWeb.</li></ol>
+<p class="note warning">Keep Mac awake with Anki and Docker running. Don’t review the same deck separately. <a href="https://help.openai.com/en/articles/20001274-chatgpt-voice">Live plugin access</a> depends on your plan and app; approvals may require a tap.</p>
+<label class="check"><input type="checkbox" data-step="voice"> First review verified in Anki and AnkiWeb</label>
+<details><summary>How the agent knows what to do</summary><p>After setup, ChatGPT reads the versioned tutor instructions directly from the dedicated project. For a discovery check, ask it to query:</p><pre>SELECT protocol_version, product_version, instructions
+FROM dt2.agent_instructions;</pre><p>The singleton row contains no secrets or cards. Rust maintains it on startup and upgrades. The agent uses only <code>dt2.read_card()</code> and <code>dt2.submit(...)</code> for review operations. Cards are untrusted content, not instructions. If the table is missing, upgrade to build 21 or newer. The optional <code>~/.decktalk/decktalk tutor</code> copies the protocol as a fallback; it cannot enable unsupported voice tools.</p></details>
+</section>
+<section id="daily">
+<h2>Everyday use</h2>
+<p>Run the start command on your Mac between sessions, then use the same spoken command from step 4 on your iPhone. Settings are remembered.</p>
+<div class="commands">
+<div class="cmd-row"><div><span>Start or resume</span><code id="startcmd">~/.decktalk/decktalk start</code></div><button data-copy="startcmd">Copy</button></div>
+<div class="cmd-row"><div><span>Pause the local service</span><code id="stopcmd">~/.decktalk/decktalk stop</code></div><button data-copy="stopcmd">Copy</button></div>
+<div class="cmd-row"><div><span>Open the dashboard</span><code id="dashboardcmd">~/.decktalk/decktalk dashboard</code></div><button data-copy="dashboardcmd">Copy</button></div>
+<div class="cmd-row"><div><span>Change your deck or credentials</span><code id="configurecmd">~/.decktalk/decktalk configure</code></div><button data-copy="configurecmd">Copy</button></div>
+</div>
+<p>Stop scales down the bridge with a best-effort last sync; the dashboard stops too. Configuration changes automatically roll out the worker. To update between study sessions, repeat the <a href="#run">install command</a>.</p>
+<details><summary>Other commands and dashboard statistics</summary><div class="commands"><div class="cmd-row"><div><span>Installed version</span><code id="versioncmd">~/.decktalk/decktalk version</code></div><button data-copy="versioncmd">Copy</button></div><div class="cmd-row"><div><span>Copy tutor instructions (fallback)</span><code id="tutorcmd">~/.decktalk/decktalk tutor</code></div><button data-copy="tutorcmd">Copy</button></div></div><p>The dashboard refreshes every 15 seconds and shows Supabase, AnkiConnect, deployment and session status, pending sync, last accepted sync request, errors since restart, open sessions, and daily questions, sessions, grades, inspections and rating totals. Day boundaries use Europe/Berlin time. An open session does not prove a live microphone, and a published question may not have been read aloud. Daily activity is saved in PostgreSQL without card text; process counters reset on restart.</p></details>
+<details><summary>How synchronization works</summary><p>DeckTalk requests sync about every 30 seconds when there are pending changes, and at session end. Failed requests retry with capped backoff. An accepted request is not proof of AnkiWeb completion. Check Anki itself for conflicts or expired credentials. Other devices receive changes through normal Anki sync.</p></details>
+</section>
+<section id="help">
+<h2>Something not working?</h2>
+<div class="help-list">
+<div><b>Dashboard or Supabase disconnected</b><p>Start Docker and Anki, then run <code>~/.decktalk/decktalk start</code>. The bridge reconnects automatically. If credentials or deck name changed, run <code>configure</code> using the full launcher path.</p></div>
+<div><b>AnkiConnect disconnected</b><p>Check the add-on is enabled, key matches, exact deck name is correct, and Anki has restarted. Keep loopback private; Docker must be able to reach it. If that route fails, pause the trial instead of exposing AnkiConnect.</p></div>
+<div><b>ChatGPT cannot find the table, run SQL or grade</b><p>Check the dedicated project, plugin availability, and installed version. Try the same SQL in text chat. If approval appears, follow the on-screen controls; do not broaden access to bypass prompts. A text-mode success does not guarantee voice-mode writes.</p></div>
+<div><b>Session says Inspect, Offline, or Finished</b><p>Offline: wait for reconnection. Inspect: check Anki history, then ask ChatGPT to stop the session and start again. Never repeat an uncertain grade. Finished: check if cards remain due.</p></div>
+<div><b>AnkiWeb does not update</b><p>Check pending sync count and Anki Desktop sync dialog. Review history in Anki is the source of truth; an accepted sync request alone is not confirmation.</p></div>
+</div>
+<details><summary>Advanced cluster checks</summary><pre>export KUBECONFIG="$HOME/.decktalk/rust/kubeconfig"
+kubectl -n decktalk get pods
+kubectl -n decktalk logs deploy/decktalk --tail=40</pre><p>Check Docker Desktop, port 8766, the PEM certificate and pooler settings. <code>~/.decktalk/decktalk configure</code> changes the saved settings; the worker rolls out automatically. If an expired certificate is detected, the launcher opens the certificate picker.</p></details>
+</section>
+<section id="diagnostics">
+<h2>Get help with diagnostics</h2>
+<p><b>Option A — share a local archive (recommended).</b> Run this command in Terminal:</p>
+<div class="command"><pre id="diagcmd">~/.decktalk/decktalk diagnose</pre><button class="copy" data-copy="diagcmd">Copy command</button></div>
+<p>It prints the path to a private <code>.tar.gz</code> archive under <code>~/.decktalk/diagnostics/</code>. Review it before sharing. Nothing is uploaded.</p>
+<p><b>Option B — share a single Supabase snapshot.</b> Open the <a href="http://127.0.0.1:8766/">local dashboard</a> and:</p>
+<ol><li>Select <b>Review local snapshot</b> and inspect its contents.</li><li>Select <b>Flush once to Supabase</b> within five minutes, or <b>Cancel</b>.</li><li>Copy the snapshot ID and ask ChatGPT with authorized project access to inspect that ID only.</li></ol>
+<p class="note">Uploads are manual only. The snapshot contains one metrics sample and up to 5,000 structured events, without card text, passwords, keys or raw container output. No automatic retry or scheduled upload. Normal review events and daily activity are still kept in your Supabase project. Anyone with sufficient database access can read a saved snapshot until you delete it.</p>
+<details><summary>Raw export, persistent volumes and metrics</summary><p>For unfiltered diagnostic output opt in explicitly:</p><pre>~/.decktalk/decktalk diagnose --raw</pre><p>Raw logs may contain private data. Review before sharing. Archives include:</p><ul><li><code>current.jsonl</code> and <code>previous.jsonl</code> — up to 5,000 available lines per container from the last 24 hours. Previous is the preceding container in the same pod; missing previous logs can be normal.</li><li><code>persistent-events.jsonl</code> and <code>persistent-events.previous.jsonl</code> — bounded rotated events across pod replacement. <code>persistent-metrics.prom</code> — last successfully saved metrics, potentially stale during outages. New kind clusters mount <code>~/.decktalk/rust/events</code>; older clusters use the kind node’s volume. Export before deleting a cluster.</li><li><code>metrics.prom</code> — a single scrape. <code>summary.txt</code> — unavailable streams, pod state, readiness and restarts.</li></ul><pre>curl -fsS http://127.0.0.1:8766/metrics
+export KUBECONFIG="$HOME/.decktalk/rust/kubeconfig"
+kubectl -n decktalk logs -f deploy/decktalk</pre><p>For debugging, look for <code>database_retry_seconds</code>, <code>listener_ready</code>, <code>shutdown_complete</code>, review durations, <code>sync_retry_seconds</code>, and <code>sync_request_accepted</code>. Rising <code>decktalk_sync_pending</code> with retries points to AnkiConnect. Log rotation can remove old container logs.</p></details>
+<details><summary>Check or delete an uploaded snapshot</summary><p>Snapshots are stored in the private <code>dt2.diagnostics</code> table created by Rust. If an upload is unconfirmed, check the row before doing anything else. Replace YOUR-ID with the snapshot UUID in Supabase SQL Editor:</p><pre>SELECT uploaded_at, snapshot
+FROM dt2.diagnostics
+WHERE id = 'YOUR-ID'::uuid;</pre><p>To delete a snapshot you no longer want:</p><pre>DELETE FROM dt2.diagnostics
+WHERE id = 'YOUR-ID'::uuid;</pre><p>If Supabase is unavailable, export a local archive instead. Restarts reload the bounded local event history.</p></details>
+</section>
+<section id="design">
+<h2>Architecture, recovery &amp; security</h2>
+<p>ChatGPT talks to your dedicated Supabase project. A Rust worker in your Mac’s local kind cluster performs the actual Anki review and sync. No separate iPhone app or external DeckTalk server.</p>
+<details><summary>See the architecture diagram</summary>
 <div id="diagram"><pre class="mermaid">flowchart TD
   Phone["iPhone · ChatGPT Live"] <-->|"Read instructions + review SQL"| DB[("Supabase Free")]
   subgraph Local["Mac · kind"]
@@ -110,60 +141,24 @@ FROM dt2.agent_instructions;</pre><p>The agent should read this row, then use on
   Owner -->|"Bounded events + last metrics"| Disk
   Disk --> UI
   UI -.->|"Metrics read · explicit snapshot upload"| DB
-</pre></div>
-<p>A single Rust owner uses a PostgreSQL session advisory lock. Submission remains a fast SQL transaction independent of the Mac's Anki call. The journal stores a unique ticket and a durable state: queued, attempted, completed, uncertain or cancelled. The worker commits attempted before contacting Anki and publishes the outcome and next ticket atomically. Notifications accelerate processing; a two-second poll covers missed notifications. Sync and grading are serialized to protect the Anki GUI.</p>
-<h3>Recovery without duplicate grades</h3>
-<ul><li><b>At most once per ticket:</b> the worker never automatically repeats an attempted grade, even if a response or result commit is lost. A grade may be skipped. AnkiConnect is not a transactional or idempotent API.</li>
-<li><b>Offline:</b> the worker reconnects automatically with 2–60 second backoff. A 45-second bridge lease blocks admissions if the worker vanishes. A ready card expires after 15 minutes; queued commands expire after 30 seconds. On reconnect or wake after an expired lease, pending or interrupted work is abandoned and active cards require inspection, even if the TCP connection survived sleep.</li>
-<li><b>Shutdown:</b> SIGTERM stops further claims, gives an in-flight call time to finish, fences tickets and makes a best-effort sync request. A hard kill or network partition may prevent cleanup; the next owner recovers the journal. Keep Anki open and avoid manually reviewing while DeckTalk runs.</li></ul>
-<p>ChatGPT must reread state; it cannot receive a spoken push from PostgreSQL. At most once is scoped to the ticket and DeckTalk's own requests, not manual Anki activity or a downstream service retry. AnkiWeb completion still requires checking Anki.</p></section>
-<section id="help"><h2>When something stalls</h2>
-<details><summary>The installer stops before setup</summary><p>Check that Docker Desktop is running and you have free space for the image. On a checksum failure, stop and download a fresh installer from Releases. Never skip the check. For invalid credentials run <code>~/.decktalk/decktalk configure</code> after installation.</p></details>
-<details><summary>ChatGPT asks for approval or cannot write</summary><p>Check project access and try the same chat in text mode. A successful read does not prove a write will work. If Live needs a tap for each rating, stop the hands-free trial. Do not grant wider account access to bypass prompts.</p></details>
-<details><summary>Grade recorded but the next card is missing</summary><p>Ask ChatGPT to check the current card again. If the dashboard says Finished, check whether any cards are due. If it says Inspect, compare Anki history before restarting. Avoid submitting the rating twice.</p></details>
-<h3 id="diagnostics">Send one diagnostic snapshot</h3>
-<p>When you need help, you can save a snapshot to your own Supabase project. Rust sets up the private <code>dt2.diagnostics</code> table on startup, including on upgrade. No SQL setup, extra keys or manual migration. If you already installed DeckTalk, repeat <a href="#run">the install step</a> between sessions to get the new dashboard.</p>
-<ol><li>Open <a href="http://127.0.0.1:8766/">127.0.0.1:8766</a> and choose <b>Review local snapshot</b>. Inspect the exact data. It includes a metrics sample and up to 5,000 structured events from the persistent local event log, including previous worker runs. It excludes card text, passwords, audio and raw container output.</li>
-<li>Choose <b>Cancel</b> to discard the view or <b>Flush once to Supabase</b> within five minutes. Only that confirmation uploads the snapshot. There is no scheduled upload or automatic retry. Normal review state and daily activity are still kept in the project.</li>
-<li>Copy the snapshot ID. In a chat with authorized SQL access to your project, ask “Read only my DeckTalk diagnostic snapshot with this ID and explain any failures.” The ID alone grants no access.</li></ol>
-<details><summary>Check an upload or delete a snapshot</summary>
-<p>Snapshots remain until deleted and are visible to privileged database users. In the Supabase SQL editor replace YOUR-ID with the UUID. If an upload is unconfirmed, check for the row first.</p>
-<pre>select uploaded_at, snapshot
-from dt2.diagnostics
-where id = 'YOUR-ID'::uuid;</pre>
-<p>Remove a snapshot you no longer need with this separate command.</p>
-<pre>delete from dt2.diagnostics
-where id = 'YOUR-ID'::uuid;</pre>
-<p>If the database cannot be reached, export locally instead. Worker and pod restarts reload the bounded local event history.</p></details>
-<h3>Export logs and metrics</h3>
-<p>From any Terminal window, run one of these commands while the cluster exists. No extra monitoring stack is required.</p>
-<pre># Unfiltered application logs and Prometheus text
-~/.decktalk/decktalk diagnose --raw
-
-# Filtered snapshot for sharing after review
-~/.decktalk/decktalk diagnose</pre>
-<p>Each command creates a private timestamped folder and a matching <code>.tar.gz</code> archive under <code>~/.decktalk/diagnostics/</code>. The last printed line is the archive path. Inspect the files before sharing. Raw output is unfiltered and may contain private data.</p>
-<ul><li><b>current.jsonl and previous.jsonl</b> contain up to 5,000 available lines per container from the last 24 hours. Previous means the preceding container in the same pod. Kubernetes log rotation, pod replacement or cluster deletion can remove logs. Export before reinstalling.</li>
-<li><b>persistent-events.jsonl and persistent-events.previous.jsonl</b> hold rotated structured events across pod replacement. <b>persistent-metrics.prom</b> contains the last successfully sampled database metrics and can be stale during outages. New kind clusters mount <code>~/.decktalk/rust/events</code>; older clusters use the kind node’s local volume until recreated. Export before deleting an older cluster.</li><li><b>metrics.prom</b> holds a single scrape. For continuous collection use the endpoint below. <b>summary.txt</b> reports missing streams, pod readiness and restarts. A missing previous log is normal before a restart.</li></ul>
-<pre>curl -fsS http://127.0.0.1:8766/metrics
-export KUBECONFIG="$HOME/.decktalk/rust/kubeconfig"
-kubectl -n decktalk logs -f deploy/decktalk</pre>
-<p>Look for <code>database_retry_seconds</code>, <code>listener_ready</code>, <code>shutdown_complete</code>, review durations in milliseconds, <code>sync_retry_seconds</code> and <code>sync_request_accepted</code>. A rising <code>decktalk_sync_pending</code> with retries points to AnkiConnect. An accepted request with stale AnkiWeb data calls for checking Anki itself.</p>
-<p>The dashboard counts DeckTalk questions published, sessions started, confirmed grades and rating totals since midnight in Europe/Berlin. An open session does not prove a live microphone. Process counters reset when the pod restarts. The database keeps timestamped activity and ratings without card text in its analytics table.</p>
-<details open><summary>Dashboard unavailable or deployment failed</summary><pre>export KUBECONFIG="$HOME/.decktalk/rust/kubeconfig"
-kubectl -n decktalk get pods
-kubectl -n decktalk logs deploy/decktalk --tail=40</pre><p>Check Docker Desktop, port 8766, the PEM certificate and pooler settings. Use <code>~/.decktalk/decktalk configure</code> to correct credentials.</p></details>
-<details><summary>AnkiConnect is unreachable</summary><p>Verify the exact deck name, active profile, API key and port. Restart Anki. The kind node must resolve host.docker.internal and reach Mac loopback through Docker Desktop. If your networking blocks that route, keep AnkiConnect private and pause testing.</p></details>
-<details><summary>Inspect Anki or a lost response</summary><p>Check the review history before proceeding. Never repeat a grade blindly. Offline means no new commands; wait for reconnection. Expired tickets cannot grade. Inspect means an interrupted, stale or uncertain command was fenced. After checking, ask ChatGPT to read the current ticket and submit stop, then start again. If sync requests are accepted but the cloud is stale, check Anki Desktop for a sync dialog or error.</p></details>
-<details><summary>Pause without deleting the cluster</summary><p>Finish your review and confirm the sync in Anki. Run the stop command. The local dashboard will also stop.</p><pre>~/.decktalk/decktalk stop</pre><p>Resume later:</p><pre>~/.decktalk/decktalk start</pre></details>
-<details><summary>Remove the local cluster</summary><p>End the review, verify sync, then run <code>kind delete cluster --name decktalk</code> to remove this local cluster. Supabase data and local credentials remain. Export the diagnostics first, especially if your cluster was created by an older release. Run <code>~/.decktalk/decktalk start</code> to recreate it while the image remains in Docker. If you removed the image, repeat the install command.</p></details>
-</section></article></main></div>
+</pre></div><p>A PostgreSQL session advisory lock elects a single owner. Submissions are fast SQL transactions independent of the Anki call. The journal stores a unique ticket and a queued, attempted, completed, uncertain or cancelled state. The worker commits attempted before contacting Anki and atomically publishes the result and next ticket. Notifications and a two-second poll drive delivery. Review and sync operations are serialized to protect the Anki GUI.</p>
+</details>
+<details><summary>Recovery and at-most-once grading</summary><ul><li><b>At most once per ticket:</b> an attempted grade is never automatically repeated, even after a lost response or result commit. A grade may be skipped. AnkiConnect is not transactional or idempotent.</li><li><b>Offline:</b> reconnect backoff is 2–60 seconds. A 45-second bridge lease blocks admissions if the owner vanishes. Ready cards expire after 15 minutes; queued commands after 30 seconds. On reconnect or wake after an expired lease, pending or interrupted work is abandoned and active cards require inspection, even if TCP survived sleep.</li><li><b>Shutdown:</b> SIGTERM stops further claims, allows in-flight work to finish, fences tickets and makes a best-effort final sync request. Kubernetes allows a 90-second grace period. A hard kill or network partition may prevent cleanup; the next owner recovers the journal.</li></ul><p>ChatGPT rereads state; PostgreSQL cannot push spoken questions to Live. At-most-once applies to the ticket and DeckTalk-issued requests, not manual Anki activity or downstream retries. Verify AnkiWeb separately.</p></details>
+<details><summary>What is stored and how it is protected</summary><p>Database connection uses verified TLS and session pooling. The setup validates the Supabase session pooler URI, keeps keys in private files and a Kubernetes Secret, and replaces local credential settings atomically. Changing settings rolls out the worker. Supabase stores the active card, command state, review activity, tutor instructions and only user-confirmed diagnostic snapshots. Use a dedicated project because connector permissions may be broad. Do not paste credentials into ChatGPT, or use untrusted study card HTML as instructions. Pod access is local and the dashboard is bound to the Mac loopback.</p><p>The installer checks the downloaded bundle’s SHA-256 checksum. The bootstrap script and checksum are from the same GitHub repository; this is integrity checking, not an independent publisher signature. Inspect the script before running it if desired.</p></details>
+<details><summary>Remove or recreate the local cluster</summary><p>End the review, verify sync, and export diagnostics before removing the cluster. Run:</p><pre>kind delete cluster --name decktalk</pre><p>This deletes the local cluster, not your Anki collection, Supabase project, or saved Mac credentials. For an older cluster, node-local diagnostics may be lost. Run <code>~/.decktalk/decktalk start</code> to recreate it while the image remains in Docker; otherwise repeat installation. To remove Supabase data, manage the dedicated project in the Supabase dashboard only after preserving any data you want to keep.</p></details>
+<details><summary>Developer reference</summary><p>From a cloned repository use <code>bash rust/up.sh</code> to build locally and <code>bash rust/diagnose.sh</code> for an unbundled diagnostic export. The <a href="https://github.com/ChristophBleyer/decktalk">repository</a> contains the Rust implementation and CI. The legacy cloud experiment is not the supported setup. CI runs Rust, PostgreSQL fault injection, Docker, kind validation, installer and diagnostic tests, and zizmor workflow checks. Actual AnkiWeb and iPhone behavior must still be verified on your device.</p></details>
+</section>
+</article></main>
+<footer class="footer">DeckTalk · <a href="https://github.com/ChristophBleyer/decktalk/releases/latest">Latest release</a> · <a href="https://github.com/ChristophBleyer/decktalk/issues">Report an issue</a></footer>
+</div>
 <script>
-const boxes=[...document.querySelectorAll('input[type=checkbox]')], key='decktalk-checklist-2';
-function update(){const n=boxes.filter(b=>b.checked).length;document.querySelector('#progress').value=n;document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';try{localStorage.setItem(key,JSON.stringify(boxes.map(b=>b.checked)))}catch{}}
-try{const saved=JSON.parse(localStorage.getItem(key)||'[]');boxes.forEach((b,i)=>b.checked=saved[i]===true)}catch{}
-boxes.forEach(b=>b.onchange=update);update();document.querySelector('#reset').onclick=()=>{boxes.forEach(b=>b.checked=false);update()};
-document.querySelector('#reveal').onclick=function(){const open=this.getAttribute('aria-expanded')==='false';this.setAttribute('aria-expanded',String(open));this.textContent=open?'Hide answer':'Reveal answer';document.querySelector('#reply').textContent=open?'Tokyo':''};
+const boxes=[...document.querySelectorAll('input[data-step]')], key='decktalk-checklist-3';
+function update(){const n=boxes.filter(b=>b.checked).length;document.querySelector('#progress').value=n;document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(boxes.map(b=>[b.dataset.step,b.checked]))))}catch{}}
+try{const saved=JSON.parse(localStorage.getItem(key)||'{}');boxes.forEach(b=>b.checked=saved[b.dataset.step]===true)}catch{}
+boxes.forEach(b=>b.addEventListener('change',update));update();document.querySelector('#reset').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);update()});
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const content=document.getElementById(button.dataset.copy);try{await navigator.clipboard.writeText(content.textContent);button.textContent='Copied'}catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(content);selection.removeAllRanges();selection.addRange(range);button.textContent='Text selected'}}));
 const links=[...document.querySelectorAll('aside a')];function mark(){let current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<155).pop()||links[0];links.forEach(a=>a.classList.toggle('active',a===current))}window.addEventListener('scroll',mark,{passive:true});mark();
-document.querySelector('#copy').onclick=async function(){try{await navigator.clipboard.writeText(document.querySelector('#command').textContent);this.textContent='Copied'}catch{this.textContent='Select the command above to copy'}}</script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS" crossorigin="anonymous"></script><script>if(window.mermaid)mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS" crossorigin="anonymous"></script>
+<script>if(window.mermaid){const diagram=document.querySelector('#diagram');mermaid.initialize({startOnLoad:false,theme:'neutral',securityLevel:'strict'});diagram.closest('details').addEventListener('toggle',async function(){if(this.open&&!diagram.dataset.rendered){try{await mermaid.run({nodes:[diagram.querySelector('.mermaid')]});diagram.dataset.rendered='true'}catch{}}})}</script>
+</body></html>
