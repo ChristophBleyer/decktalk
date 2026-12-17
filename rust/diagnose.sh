@@ -9,12 +9,12 @@ case "${1:-}" in
 esac
 filter_logs(){
   if [[ "$mode" == raw ]]; then cat; else
-    awk '/^\{"event":"(listener_ready|review_inspect_ms|review_processed_ms|sync_request_accepted|sync_retry_seconds|worker_stopped|database_or_worker_failure)","unix":[0-9]+,"value":[0-9]+\}$/ {print}'
+    awk '/^\{"event":"(listener_ready|review_inspect_ms|review_processed_ms|sync_request_accepted|sync_retry_seconds|worker_stopped|database_or_worker_failure|database_retry_seconds|shutdown_complete)","unix":[0-9]+,"value":[0-9]+\}$/ {print}'
   fi
 }
 filter_metrics(){
   if [[ "$mode" == raw ]]; then cat; else
-    awk '/^decktalk_((sessions|questions|grades|again|hard|good|easy|inspections)_today|open_sessions|sync_pending|last_sync_request_timestamp_seconds|sync_errors_total|sync_requests_accepted_total|last_review_milliseconds) [0-9]+$/ {print}'
+    awk '/^decktalk_((sessions|questions|grades|again|hard|good|easy|inspections)_today|open_sessions|sync_pending|last_sync_request_timestamp_seconds|sync_errors_total|sync_requests_accepted_total|last_review_milliseconds|database_connected) [0-9]+$/ {print}'
   fi
 }
 root="$HOME/.decktalk/diagnostics"
@@ -40,6 +40,20 @@ if ! curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:8766/metrics 2>/dev/
  filter_metrics >"$out/metrics.prom" || [[ ! -s "$out/metrics.prom" ]]; then
  echo "Metrics unavailable" >>"$report"
 fi
-tar -czf "$out.tar.gz" -C "$out" current.jsonl previous.jsonl metrics.prom summary.txt
+# Persistent application events and last connected metrics survive pod replacement.
+for file in events.previous.jsonl events.jsonl metrics.prom; do
+  src="$HOME/.decktalk/rust/events/$file"
+  dest="$out/persistent-$file"
+  read_persistent(){
+    if [[ -r "$src" ]]; then cat "$src"
+    else docker exec decktalk-control-plane cat "/var/lib/decktalk-diagnostics/$file" 2>/dev/null; fi
+  }
+  if [[ "$file" = metrics.prom ]]; then
+    read_persistent | filter_metrics >"$dest" || echo "$file unavailable" >>"$report"
+  else
+    read_persistent | filter_logs >"$dest" || echo "$file unavailable" >>"$report"
+  fi
+done
+tar -czf "$out.tar.gz" -C "$out" current.jsonl previous.jsonl metrics.prom summary.txt persistent-events.previous.jsonl persistent-events.jsonl persistent-metrics.prom
 cat "$report"
 echo "$out.tar.gz"

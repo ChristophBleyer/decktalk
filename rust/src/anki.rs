@@ -36,7 +36,17 @@ impl Anki {
         );
         Ok(json!({"id":c["cardId"],"question":question,"answer":answer}))
     }
+    #[cfg(test)]
     pub fn run(&self, cmd: &str, card: Option<Value>, score: Option<i32>) -> Result<Value> {
+        self.run_guarded(cmd, card, score, || Ok(()))
+    }
+    pub fn run_guarded(
+        &self,
+        cmd: &str,
+        card: Option<Value>,
+        score: Option<i32>,
+        before_grade: impl FnOnce() -> Result<()>,
+    ) -> Result<Value> {
         match cmd {
             "start" => ensure!(
                 self.call("guiDeckReview", json!({"name":self.deck}))? == true,
@@ -52,12 +62,13 @@ impl Anki {
                     matches!(score, Some(1..=4)) && old["id"].is_i64(),
                     "invalid grade"
                 );
-                ensure!(self.current()?["id"] == old["id"], "stale card");
+                ensure!(self.current()? == old, "stale card");
                 ensure!(
                     self.call("guiShowAnswer", json!({}))? == true,
                     "cannot reveal answer"
                 );
-                ensure!(self.current()?["id"] == old["id"], "card moved");
+                ensure!(self.current()? == old, "card moved");
+                before_grade()?;
                 ensure!(
                     self.call("guiAnswerCard", json!({"ease":score}))? == true,
                     "grade uncertain"

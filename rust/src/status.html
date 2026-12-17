@@ -11,7 +11,7 @@ button:disabled{opacity:.55}#cancel{background:#30465a;color:white}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#081628;padding:16px;border-radius:10px;font-size:13px}
 #result{overflow-wrap:anywhere;color:#7aead4}h2{letter-spacing:-.03em}
 </style><header>▥ &nbsp; DECKTALK / LOCAL</header><h1>Review status</h1>
-<main><section>kind · Deployment<strong>@cluster</strong></section><section>Supabase<strong>Connected</strong></section>
+<main><section>kind · Deployment<strong>@cluster</strong></section><section>Supabase<strong>@database</strong></section>
 <section>AnkiConnect<strong>@anki</strong></section><section>Session<strong>@phase</strong></section>
 <section>Pending sync changes<strong>@count</strong></section><section>Last accepted request · UTC<strong>@time</strong></section><section>Sync errors since restart<strong>@retries</strong></section><section>Open review sessions<strong>@open / 1</strong></section></main>
 <h2>Today · Berlin time</h2><main><section>Sessions started<strong>@sessions</strong></section><section>Questions published<strong>@questions</strong></section><section>Confirmed grades<strong>@grades</strong></section><section>Needs inspection · events<strong>@inspections</strong></section></main>
@@ -21,9 +21,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;b
 <section>Good<strong>@good</strong><progress value="@good" max="@grades"></progress></section>
 <section>Easy<strong>@easy</strong><progress value="@easy" max="@grades"></progress></section></main>
 <p>DeckTalk activity only. An open session can outlive a call. Published questions may not have been read aloud. <a href="/metrics">Metrics ↗</a></p>
-<p>Refreshes every 15 seconds. Pending changes stay queued during retries. An accepted request does not confirm cloud completion. Check Anki for conflicts.</p>
+<p>Refreshes every 15 seconds. Pending sync changes survive retries. Interrupted commands are not replayed. An accepted request does not confirm cloud completion. Check Anki for conflicts.</p>
 <section aria-labelledby="trouble"><h2 id="trouble">Share diagnostics</h2>
-<p>Manual upload only. Review up to 5,000 structured events since this process started and one metrics sample, including daily counts. No card text, passwords or keys. Anyone with sufficient database access can read a saved snapshot until you delete it.</p>
+<p>Manual upload only. Review up to 5,000 structured events from the persistent local event log and one metrics sample, including daily counts. No card text, passwords or keys. Anyone with sufficient database access can read a saved snapshot until you delete it.</p>
 <button id="preview">Review local snapshot</button>
 <div id="snapshot" hidden><p>Check what will be saved in your Supabase project. This snapshot expires in five minutes.</p>
 <pre id="payload" tabindex="0"></pre>

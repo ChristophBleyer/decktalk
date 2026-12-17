@@ -23,12 +23,14 @@ cargo test --locked
 cargo test --locked -- --ignored
 ```
 
-The DB test creates a dt2 schema and expects a fresh database each run. Application connections use verified TLS and session pooling. The database row stores a single active session. Inspect interrupted writes in Anki before resuming.
+The DB test creates a dt2 schema and expects a fresh database each run. Application connections use verified TLS and session pooling. The database stores one active session plus a durable command journal (`dt2.commands`). The sole owner commits an attempted state before calling AnkiConnect and never replays it. Recovery cancels queued commands and marks attempted commands uncertain, rotates tickets and requires inspection. A 45-second database lease, 15-minute card expiry and 30-second queue expiry fence stale commands. Automatic reconnect uses capped 2–60 second backoff. SIGTERM stops claims, fences admissions and requests a best-effort final sync.
+
+At-most-once applies per accepted ticket to requests issued by DeckTalk, not manual Anki actions, downstream behavior, or exactly-once AnkiWeb completion. A lost grade is possible. Verify actual Anki history before restarting after an uncertain command. The ignored database suite runs against disposable PostgreSQL in CI and injects a backend termination after a mock grade, initial connection failure, live connection loss and graceful termination of the worker loop.
 
 
 ## Send a diagnostic snapshot
 
-The Rust service initializes and upgrades the database schema automatically. In [local status](http://127.0.0.1:8766/) select **Review local snapshot** and then **Flush once to Supabase**. Only this action saves diagnostics to `dt2.diagnostics`. It includes one metrics sample and up to 5,000 structured events from this process. Keep the ID for lookup using authorized SQL access. [Lookup, deletion and privacy](https://christophbleyer.github.io/decktalk/#diagnostics).
+The Rust service initializes and upgrades the database schema automatically. In [local status](http://127.0.0.1:8766/) select **Review local snapshot** and then **Flush once to Supabase**. Only this action saves diagnostics to `dt2.diagnostics`. It includes one metrics sample and up to 5,000 structured events from the persistent local event log. Keep the ID for lookup using authorized SQL access. [Lookup, deletion and privacy](https://christophbleyer.github.io/decktalk/#diagnostics).
 
 ## Export logs and metrics
 
@@ -38,7 +40,7 @@ Run from any Terminal before deleting or replacing the cluster.
 ~/.decktalk/decktalk diagnose --raw
 ```
 
-The last line gives the private archive path under `~/.decktalk/diagnostics/`. Each timestamped export contains current and previous container logs (up to 5,000 available lines per container from the last 24 hours), one Prometheus scrape and a summary of pod readiness, restarts and missing streams. Log rotation may shorten the window. Previous logs only exist for a restarted container in the same pod.
+The last line gives the private archive path under `~/.decktalk/diagnostics/`. Each timestamped export contains current and previous container logs (up to 5,000 available lines per container from the last 24 hours), one Prometheus scrape, bounded persistent events and last connected metrics, and a summary of pod readiness, restarts and missing streams. Log rotation may shorten the window. Previous logs only exist for a restarted container in the same pod. Persistent logs survive pod replacement. New clusters mount the Mac directory `~/.decktalk/rust/events`; existing clusters use a node-local volume until recreated. Export before deleting a cluster. The diagnostics archive remains local; uploading to Supabase requires an explicit dashboard preview and confirmation.
 
 For a filtered archive use `~/.decktalk/decktalk diagnose`. Inspect any archive before sharing. Raw output may contain private data.
 

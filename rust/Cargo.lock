@@ -163,6 +163,7 @@ name = "decktalk"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "libc",
  "native-tls",
  "postgres",
  "postgres-native-tls",

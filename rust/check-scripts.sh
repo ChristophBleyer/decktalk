@@ -24,6 +24,9 @@ echo 'decktalk_private 123'
 echo 'decktalk_grades_today{key="CANARY"} 1'
 STUB
 chmod +x "$tmp/kubectl" "$tmp/curl"
+mkdir -p "$HOME/.decktalk/rust/events"
+printf '%s\n' '{"event":"database_retry_seconds","unix":123,"value":2}' '{"event":"secret","unix":123,"value":1}' >"$HOME/.decktalk/rust/events/events.jsonl"
+printf '%s\n' 'decktalk_database_connected 1' >"$HOME/.decktalk/rust/events/metrics.prom"
 bundle=$(bash diagnose.sh | tail -1)
 mkdir "$tmp/check"
 tar xzf "$bundle" -C "$tmp/check"
@@ -32,6 +35,9 @@ grep -q listener_ready "$tmp/check/current.jsonl"
 grep -q worker_stopped "$tmp/check/previous.jsonl"
 grep -q 'grades_today 2' "$tmp/check/metrics.prom"
 grep -q 'restarts 2' "$tmp/check/summary.txt"
+grep -q database_retry_seconds "$tmp/check/persistent-events.jsonl"
+! grep -q secret "$tmp/check/persistent-events.jsonl"
+grep -q 'database_connected 1' "$tmp/check/persistent-metrics.prom" 
 raw=$(bash diagnose.sh --raw | tail -1)
 mkdir "$tmp/raw"
 tar xzf "$raw" -C "$tmp/raw"

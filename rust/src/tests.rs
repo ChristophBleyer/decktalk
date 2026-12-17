@@ -4,6 +4,12 @@ fn sample(id: i64) -> Value {
     json!({"cardId":id,"buttons":[1,2,3,4],"question":"Q","answer":"A"})
 }
 fn mock(steps: Vec<(&'static str, Value)>) -> Anki {
+    mock_with(steps, || {})
+}
+fn mock_with(
+    steps: Vec<(&'static str, Value)>,
+    mut on_grade: impl FnMut() + Send + 'static,
+) -> Anki {
     let s = Server::http("127.0.0.1:0").unwrap();
     let url = format!("http://{}", s.server_addr());
     thread::spawn(move || {
@@ -17,7 +23,8 @@ fn mock(steps: Vec<(&'static str, Value)>) -> Anki {
             assert_eq!(body["key"], "testkey");
             assert_eq!(body["action"], action);
             if action == "guiAnswerCard" {
-                assert_eq!(body["params"]["ease"], 3)
+                assert_eq!(body["params"]["ease"], 3);
+                on_grade();
             }
             if action == "guiDeckReview" {
                 assert_eq!(body["params"]["name"], "Sandbox")
@@ -49,7 +56,11 @@ fn grade(last: Value) -> Vec<(&'static str, Value)> {
     ]
 }
 fn attempt(a: Anki) -> Result<Value> {
-    a.run("grade", Some(json!({"id":1})), Some(3))
+    a.run(
+        "grade",
+        Some(json!({"id":1,"question":"Q","answer":"A"})),
+        Some(3),
+    )
 }
 #[test]
 fn valid_session() {
@@ -84,6 +95,24 @@ fn moved() {
     steps.truncate(3);
     steps[2].1 = sample(2);
     assert!(attempt(mock(steps)).is_err())
+}
+#[test]
+fn same_id_but_changed_content_is_stale() {
+    let mut card = sample(1);
+    card["question"] = json!("Edited");
+    assert!(attempt(mock(vec![("guiCurrentCard", card)])).is_err());
+}
+#[test]
+fn failed_preflight_never_sends_grade() {
+    let a = mock(grade(json!(true))[..3].to_vec());
+    assert!(a
+        .run_guarded(
+            "grade",
+            Some(json!({"id":1,"question":"Q","answer":"A"})),
+            Some(3),
+            || bail!("lost database")
+        )
+        .is_err());
 }
 #[test]
 fn malformed() {
@@ -184,12 +213,16 @@ fn database_lifecycle() -> Result<()> {
         );
         tx.rollback()?;
     }
-    let old = SCHEMA.split_once("-- Diagnostic snapshots").unwrap().0;
+    let old = SCHEMA.split_once("-- Idempotent migration").unwrap().0;
     c.batch_execute(old)?;
-    let before = read(&mut c);
+    let before: String = c
+        .query_one("select ticket::text from dt2.session", &[])?
+        .get(0);
     c.batch_execute(SCHEMA)?;
     c.batch_execute(SCHEMA)?;
-    assert_eq!(read(&mut c), before);
+    assert_eq!(read(&mut c)["phase"], "offline");
+    heartbeat(&mut c)?;
+    assert_eq!(read(&mut c)["ticket"], before);
     assert!(c
         .query_one(
             "select relrowsecurity from pg_class where oid='dt2.diagnostics'::regclass",
@@ -246,6 +279,8 @@ fn database_lifecycle() -> Result<()> {
     assert!(claim(&mut c)?);
     recover(&mut peer)?;
     recover(&mut peer)?;
+    assert_eq!(read(&mut peer)["phase"], "offline");
+    heartbeat(&mut peer)?;
     assert_eq!(read(&mut c)["phase"], "inspect");
     assert!(!claim(&mut c)?);
     assert_eq!(send(&mut c, "'grade',3"), "rejected");
@@ -308,6 +343,132 @@ fn database_lifecycle() -> Result<()> {
     c.batch_execute("update dt2.activity set at_time=now()-interval '2 days'")?;
     assert_eq!(telemetry::daily(&mut c)?, [0; 8]);
     assert!(page.contains("Finished") && !page.contains("testkey") && !page.contains(&ticket));
+    // Fault injection: a lost connection after the irreversible RPC but before
+    // publishing the next card must leave exactly one durable attempt.
+    assert_eq!(send(&mut c, "'start'"), "queued");
+    assert!(claim(&mut c)?);
+    review(
+        &mut c,
+        &Mutex::new(mock(vec![
+            ("guiDeckReview", json!(true)),
+            ("guiCurrentCard", sample(1)),
+        ])),
+    )?;
+    let lost_ticket = read(&mut c)["ticket"].as_str().unwrap().to_owned();
+    assert_eq!(send(&mut c, "'grade',3"), "queued");
+    assert!(claim(&mut c)?);
+    let pid: i32 = c.query_one("select pg_backend_pid()", &[])?.get(0);
+    let seen = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let observed = seen.clone();
+    let test_url = url.clone();
+    let mut steps = grade(json!(true));
+    steps.push(("guiCurrentCard", sample(2)));
+    let anki = mock_with(steps, move || {
+        observed.fetch_add(1, Relaxed);
+        let mut killer = Client::connect(&test_url, postgres::NoTls).unwrap();
+        assert!(killer
+            .query_one("select pg_terminate_backend($1)", &[&pid])
+            .unwrap()
+            .get::<_, bool>(0));
+    });
+    assert!(review(&mut c, &Mutex::new(anki)).is_err());
+    assert_eq!(seen.load(Relaxed), 1);
+    // Reconnect as a new worker, fence the old ticket and never claim it again.
+    let mut c = Client::connect(&url, postgres::NoTls)?;
+    recover(&mut c)?;
+    assert_eq!(read(&mut c)["phase"], "offline");
+    heartbeat(&mut c)?;
+    assert_eq!(read(&mut c)["phase"], "inspect");
+    assert!(!claim(&mut c)?);
+    assert_eq!(
+        c.query_one(
+            "select state from dt2.commands where ticket=$1::text::uuid",
+            &[&lost_ticket]
+        )?
+        .get::<_, String>(0),
+        "uncertain"
+    );
+    assert_eq!(
+        c.query_one(
+            "select dt2.submit($1::text::uuid,'grade',3)",
+            &[&lost_ticket]
+        )?
+        .get::<_, String>(0),
+        "rejected"
+    );
+    assert_eq!(seen.load(Relaxed), 1);
+
+    // Lost wakeup/expired queued command: no Anki calls, journal is cancelled.
+    let stop_ticket = read(&mut c)["ticket"].as_str().unwrap().to_owned();
+    assert_eq!(send(&mut c, "'stop'"), "queued");
+    c.batch_execute(
+        "update dt2.commands set queued_at=now()-interval '31 seconds' where state='queued'",
+    )?;
+    assert!(!claim(&mut c)?);
+    assert_eq!(
+        c.query_one(
+            "select state from dt2.commands where ticket=$1::text::uuid",
+            &[&stop_ticket]
+        )?
+        .get::<_, String>(0),
+        "cancelled"
+    );
+    assert_eq!(read(&mut c)["phase"], "inspect");
+
+    // Expiration and shutdown fence admission, even with a valid old ticket.
+    c.batch_execute("update dt2.session set phase='ready',issued_at=now()-interval '16 minutes'")?;
+    assert_eq!(read(&mut c)["phase"], "expired");
+    assert_eq!(send(&mut c, "'grade',3"), "rejected");
+    assert!(!claim(&mut c)?);
+    c.batch_execute("update dt2.session set bridge_until=now()-interval '1 second'")?;
+    assert_eq!(read(&mut c)["phase"], "offline");
+    assert_eq!(send(&mut c, "'stop'"), "rejected");
+    heartbeat(&mut c)?;
+    assert_eq!(send(&mut c, "'stop'"), "queued");
+    recover(&mut c)?;
+    assert_eq!(read(&mut c)["phase"], "offline");
+    assert!(!claim(&mut c)?);
+    assert_eq!(count(&mut c), 1); // No background diagnostic upload.
+                                  // Exercise the real supervisor: injected DB failure, bounded reconnect,
+                                  // a live backend forcibly disconnected, then graceful shutdown.
+    c.batch_execute("update dt2.session set requested=changed")?;
+    let stopping = Arc::new(AtomicBool::new(false));
+    let flag = stopping.clone();
+    let test_url = url.clone();
+    let (connected_tx, connected_rx) = std::sync::mpsc::channel();
+    let worker = thread::spawn(move || {
+        let engine = Mutex::new(mock(vec![]));
+        let mut first = true;
+        supervise(&engine, &flag, || {
+            if first {
+                first = false;
+                bail!("injected connection failure");
+            }
+            let mut connection = Client::connect(&test_url, postgres::NoTls)?;
+            let pid: i32 = connection.query_one("select pg_backend_pid()", &[])?.get(0);
+            connected_tx.send(pid)?;
+            Ok(connection)
+        });
+    });
+    let wait_online = |db: &mut Client| {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while read(db)["phase"] == "offline" {
+            assert!(Instant::now() < deadline, "bridge did not reconnect");
+            thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let pid = connected_rx.recv_timeout(Duration::from_secs(10))?;
+    wait_online(&mut c);
+    assert!(c
+        .query_one("select pg_terminate_backend($1)", &[&pid])?
+        .get::<_, bool>(0));
+    let next = connected_rx.recv_timeout(Duration::from_secs(12))?;
+    assert_ne!(pid, next);
+    wait_online(&mut c);
+    stopping.store(true, Relaxed);
+    worker.join().unwrap();
+    assert_eq!(read(&mut c)["phase"], "offline");
+    assert_eq!(count(&mut c), 1);
     Ok(())
 }
 

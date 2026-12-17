@@ -59,7 +59,8 @@ jobs:
           fi
       - run: rustup update stable && rustup default stable
       - run: cargo fmt --check && cargo test --locked
-      - run: cargo test --locked -- --ignored
+      - name: Fault injection and durable recovery against PostgreSQL
+        run: cargo test --locked -- --ignored --nocapture
         env:
           TEST_DATABASE_URL: postgres://postgres:localtest@127.0.0.1/postgres
       - run: bash check-scripts.sh && docker build -t decktalk:ci .

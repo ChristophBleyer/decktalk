@@ -8,18 +8,38 @@ create table if not exists dt2.session (
 );
 insert into dt2.session(singleton) values(true) on conflict do nothing;
 revoke all on dt2.session from public;
+-- Idempotent migration, including from releases with an in-flight command.
+alter table dt2.session add column if not exists bridge_until timestamptz;
+alter table dt2.session add column if not exists issued_at timestamptz not null default clock_timestamp();
+create table if not exists dt2.commands (
+ ticket uuid primary key,
+ action text not null check(action in ('start','grade','stop')),
+ score integer,
+ state text not null check(state in ('queued','attempted','completed','uncertain','cancelled')),
+ queued_at timestamptz not null default clock_timestamp(),
+ attempted_at timestamptz,
+ finished_at timestamptz
+);
+revoke all on dt2.commands from public;
 create or replace function dt2.read_card() returns jsonb language sql stable as $$
- select jsonb_build_object('phase',phase,'ticket',ticket,'card',case when phase='ready' then card end) from dt2.session
+ select case when bridge_until is null or bridge_until <= now()
+   then jsonb_build_object('phase','offline','ticket',null,'card',null)
+   when phase='ready' and issued_at <= now()-interval '15 minutes'
+   then jsonb_build_object('phase','expired','ticket',null,'card',null)
+   else jsonb_build_object('phase',phase,'ticket',ticket,'card',case when phase='ready' then card end)
+ end from dt2.session
 $$;
 create or replace function dt2.submit(token uuid, action text, score integer default null)
 returns text language plpgsql as $$
 begin
  update dt2.session set phase='queued',command=action,rating=score
- where ticket=token and (
+ where ticket=token and bridge_until > clock_timestamp() and (
   (action='start' and phase in ('idle','done') and score is null)
-  or (action='grade' and phase='ready' and score between 1 and 4)
+  or (action='grade' and phase='ready' and score between 1 and 4
+      and issued_at > clock_timestamp()-interval '15 minutes')
   or (action='stop' and phase in ('ready','inspect') and score is null));
  if not found then return 'rejected'; end if;
+ insert into dt2.commands(ticket,action,score,state) values(token,action,score,'queued');
  perform pg_notify('dt2_in','');
  return 'queued';
 end $$;

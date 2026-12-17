@@ -3,9 +3,12 @@ use postgres::{fallible_iterator::FallibleIterator, Client};
 use serde_json::{json, Value};
 use std::{
     env, fs,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 mod anki;
 mod diagnostics;
@@ -13,6 +16,11 @@ mod telemetry;
 use anki::Anki;
 use std::sync::atomic::Ordering::Relaxed;
 use telemetry::{log, ACCEPTED, RETRIES, REVIEW_MS};
+static STOP: AtomicBool = AtomicBool::new(false);
+static CONNECTED: AtomicBool = AtomicBool::new(false);
+extern "C" fn stop_signal(_: libc::c_int) {
+    STOP.store(true, Ordering::SeqCst);
+}
 const SCHEMA: &str = include_str!("../schema.sql");
 fn connect() -> Result<Client> {
     let mut tls = native_tls::TlsConnector::builder();
@@ -25,32 +33,61 @@ fn connect() -> Result<Client> {
         .password(fs::read("/keys/password")?)
         .dbname("postgres")
         .connect_timeout(Duration::from_secs(6))
+        .keepalives_idle(Duration::from_secs(10))
+        .keepalives_interval(Duration::from_secs(5))
+        .keepalives_retries(3)
+        .tcp_user_timeout(Duration::from_secs(25))
         .ssl_mode(postgres::config::SslMode::Require);
     let mut c = cfg.connect(postgres_native_tls::MakeTlsConnector::new(tls.build()?))?;
     c.batch_execute("set statement_timeout='10s'")?;
     Ok(c)
 }
+fn heartbeat(c: &mut Client) -> Result<()> {
+    c.batch_execute("update dt2.session set bridge_until=clock_timestamp()+interval '45 seconds'")?;
+    Ok(())
+}
 fn claim(c: &mut Client) -> Result<bool> {
-    Ok(c.execute(
-        "update dt2.session set phase='working' where phase='queued'",
-        &[],
-    )? == 1)
+    let mut tx = c.transaction()?;
+    // Lock the singleton first, matching submit. No command can change underneath us.
+    let row = tx.query_one("select phase from dt2.session for update", &[])?;
+    let phase: &str = row.get(0);
+    if phase == "ready" {
+        tx.batch_execute("update dt2.session set phase='inspect',card=null,ticket=gen_random_uuid(),issued_at=clock_timestamp(),flush=true where phase='ready' and issued_at<=clock_timestamp()-interval '15 minutes'")?;
+    }
+    let n = tx.execute("update dt2.commands set state='attempted',attempted_at=clock_timestamp() where ticket=(select ticket from dt2.session where phase='queued' and bridge_until>clock_timestamp()) and state='queued' and queued_at>clock_timestamp()-interval '30 seconds'", &[])?;
+    if n == 1 {
+        tx.batch_execute("update dt2.session set phase='working' where phase='queued'")?;
+    } else if phase == "queued" {
+        tx.batch_execute("update dt2.commands set state='cancelled',finished_at=clock_timestamp() where ticket=(select ticket from dt2.session) and state='queued';
+            update dt2.session set phase='inspect',card=null,ticket=gen_random_uuid(),issued_at=clock_timestamp(),flush=true where phase='queued'")?;
+    }
+    // Only after the database acknowledges this commit may a grade be sent.
+    tx.commit()?;
+    Ok(n == 1)
 }
 fn recover(c: &mut Client) -> Result<()> {
-    c.batch_execute(
-        "update dt2.session set phase='inspect',changed=changed+1,flush=true where phase='working'",
-    )?;
+    let mut tx = c.transaction()?;
+    tx.query_one("select singleton from dt2.session for update", &[])?;
+    tx.batch_execute("update dt2.commands set state=case when state='attempted' then 'uncertain' else 'cancelled' end,finished_at=clock_timestamp() where state in ('queued','attempted');
+        update dt2.session set phase=case when phase in ('working','queued','ready') then 'inspect' else phase end,
+        changed=changed+case when phase='working' and command='grade' then 1 else 0 end,
+        flush=flush or phase in ('working','queued','ready'),
+        card=null,ticket=gen_random_uuid(),issued_at=clock_timestamp(),bridge_until=null")?;
+    tx.commit()?;
     Ok(())
 }
 fn review(c: &mut Client, a: &Mutex<Anki>) -> Result<()> {
     let r = c.query_one(
-        "select command,card,rating from dt2.session where phase='working'",
+        "select s.command,s.card,s.rating,s.ticket::text from dt2.session s join dt2.commands j on j.ticket=s.ticket where s.phase='working' and j.state='attempted'",
         &[],
     )?;
     let cmd: &str = r.get(0);
-    // Never replay an ambiguous external write after a crash.
-    let start = std::time::Instant::now();
-    let result = a.lock().unwrap().run(cmd, r.get(1), r.get(2));
+    let ticket: &str = r.get(3);
+    let start = Instant::now();
+    let result = a.lock().unwrap().run_guarded(cmd, r.get(1), r.get(2), || {
+        ensure!(c.query_one("select exists(select from dt2.session s join dt2.commands j on j.ticket=s.ticket where s.ticket=$1::text::uuid and s.phase='working' and j.state='attempted' and s.bridge_until>clock_timestamp())", &[&ticket])?.get::<_,bool>(0), "grade ownership expired");
+        Ok(())
+    });
     let phase = match &result {
         Err(_) => "inspect",
         Ok(Value::Null) => "done",
@@ -67,12 +104,23 @@ fn review(c: &mut Client, a: &Mutex<Anki>) -> Result<()> {
         elapsed,
     );
     let card = result.ok();
-    c.execute(
-        "update dt2.session set phase=$1,card=$2,ticket=gen_random_uuid(),
-      changed=changed+case when command='grade' then 1 else 0 end,
-      flush=flush or $1<>'ready' where phase='working'",
-        &[&phase, &card],
+    let mut tx = c.transaction()?;
+    let n = tx.execute(
+        "update dt2.session set phase=$1,card=$2,ticket=gen_random_uuid(),issued_at=clock_timestamp(),
+        changed=changed+case when command='grade' then 1 else 0 end,
+        bridge_until=clock_timestamp()+interval '45 seconds',
+        flush=flush or $1<>'ready' where phase='working' and ticket=$3::text::uuid",
+        &[&phase, &card, &ticket],
     )?;
+    ensure!(n == 1, "review ownership lost");
+    let state = if phase == "inspect" {
+        "uncertain"
+    } else {
+        "completed"
+    };
+    ensure!(tx.execute("update dt2.commands set state=$1,finished_at=clock_timestamp() where ticket=$2::text::uuid and state='attempted'", &[&state,&ticket])? == 1, "journal ownership lost");
+    tx.batch_execute("notify dt2_out")?;
+    tx.commit()?;
     Ok(())
 }
 fn sync_once(c: &mut Client, a: &Mutex<Anki>) -> Result<bool> {
@@ -96,74 +144,76 @@ fn sync_once(c: &mut Client, a: &Mutex<Anki>) -> Result<bool> {
 fn backoff(n: u32) -> u64 {
     (1u64 << n.min(6)).min(60)
 }
-fn workers(a: Arc<Mutex<Anki>>) -> Result<()> {
-    let mut c = connect()?;
+fn install_schema(c: &mut Client) -> Result<()> {
+    let mut tx = c.transaction()?;
+    tx.batch_execute(SCHEMA)?;
+    tx.commit()?;
+    Ok(())
+}
+fn workers(mut c: Client, a: &Mutex<Anki>, stop: &AtomicBool) -> Result<()> {
+    // Session-pooler connection owns the lock AND all mutations. No detached grader.
     ensure!(
         c.query_one("select pg_try_advisory_lock(70213149)", &[])?
             .get::<_, bool>(0),
         "another worker owns this project"
     );
-    c.batch_execute(SCHEMA)?;
+    install_schema(&mut c)?;
     recover(&mut c)?;
     c.batch_execute("listen dt2_in")?;
+    heartbeat(&mut c)?;
+    CONNECTED.store(true, Relaxed);
     log("listener_ready", 1);
-    let (tx, rx) = std::sync::mpsc::sync_channel::<()>(1);
-    let (out, ready) = std::sync::mpsc::sync_channel::<()>(1);
-    let (wake, flush) = std::sync::mpsc::sync_channel::<()>(1);
-    let engine = a.clone();
-    thread::spawn(move || {
-        let mut d = connect().expect("review database unavailable");
-        while rx.recv().is_ok() {
-            review(&mut d, &engine).expect("review failed");
-            out.send(()).unwrap();
+    let mut next_sync = Instant::now();
+    let mut failures = 0u32;
+    while !stop.load(Relaxed) {
+        heartbeat(&mut c)?;
+        if !stop.load(Relaxed) && claim(&mut c)? {
+            review(&mut c, a)?;
         }
-    });
-    thread::spawn(move || {
-        let mut d = connect().expect("outbound database unavailable");
-        while ready.recv().is_ok() {
-            d.batch_execute("notify dt2_out").unwrap();
-            if d.query_one("select flush from dt2.session", &[])
-                .unwrap()
-                .get::<_, bool>(0)
-            {
-                let _ = wake.try_send(());
-            }
-        }
-    });
-    thread::spawn(move || {
-        let mut d = connect().expect("sync database unavailable");
-        let mut failures = 0;
-        loop {
-            let delay = match sync_once(&mut d, &a) {
+        let flush: bool = c
+            .query_one("select flush and requested<changed from dt2.session", &[])?
+            .get(0);
+        if Instant::now() >= next_sync || (flush && failures == 0) {
+            let delay = match sync_once(&mut c, a) {
                 Ok(_) => {
                     failures = 0;
                     30
                 }
-                Err(_) if d.is_closed() => panic!("sync database disconnected"),
+                Err(_) if c.is_closed() => bail!("sync database disconnected"),
                 Err(_) => {
-                    failures += 1;
+                    failures = failures.saturating_add(1);
                     RETRIES.fetch_add(1, Relaxed);
                     log("sync_retry_seconds", backoff(failures));
                     backoff(failures)
                 }
             };
-            let _ = flush.recv_timeout(Duration::from_secs(delay));
+            next_sync = Instant::now() + Duration::from_secs(delay);
+            telemetry::save_metrics(&mut c);
         }
-    });
-    loop {
-        if claim(&mut c)? {
-            tx.send(())?;
-        }
-        // Notifications accelerate delivery. The row survives missed wakeups.
         let mut notes = c.notifications();
         notes.timeout_iter(Duration::from_secs(2)).next()?;
     }
+    // Fence admissions first. Abandon queued commands, never replay attempted ones.
+    recover(&mut c)?;
+    CONNECTED.store(false, Relaxed);
+    let _ = sync_once(&mut c, a);
+    log("shutdown_complete", 1);
+    Ok(())
 }
 fn main() -> Result<()> {
+    // The signal handler touches only a lock-free atomic. All I/O stays on normal threads.
+    unsafe {
+        libc::signal(
+            libc::SIGTERM,
+            stop_signal as *const () as libc::sighandler_t,
+        );
+        libc::signal(libc::SIGINT, stop_signal as *const () as libc::sighandler_t);
+    }
     std::panic::set_hook(Box::new(|_| {
         log("worker_stopped", 1);
         std::process::exit(1)
     }));
+    telemetry::init();
     let a = Arc::new(Mutex::new(Anki {
         url: "http://host.docker.internal:8765".into(),
         key: fs::read_to_string("/keys/anki")?,
@@ -171,11 +221,27 @@ fn main() -> Result<()> {
     }));
     let api = a.clone();
     thread::spawn(move || dashboard(api).unwrap());
-    if workers(a).is_err() {
-        log("database_or_worker_failure", 1);
-        std::process::exit(1)
-    }
+    supervise(&a, &STOP, connect);
     Ok(())
+}
+fn supervise(a: &Mutex<Anki>, stop: &AtomicBool, mut open: impl FnMut() -> Result<Client>) {
+    let mut failures = 0u32;
+    while !stop.load(Relaxed) {
+        if open().and_then(|c| workers(c, a, stop)).is_err() {
+            if CONNECTED.swap(false, Relaxed) {
+                failures = 0;
+            }
+            failures = failures.saturating_add(1);
+            let delay = backoff(failures);
+            log("database_retry_seconds", delay);
+            for _ in 0..delay * 4 {
+                if stop.load(Relaxed) {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(250));
+            }
+        }
+    }
 }
 fn cluster() -> Result<String> {
     let base = "/var/run/secrets/kubernetes.io/serviceaccount";
@@ -200,7 +266,7 @@ fn cluster() -> Result<String> {
     Ok(format!("{ready} / {total} ready"))
 }
 fn status(c: &mut Client, a: &Mutex<Anki>) -> Result<String> {
-    let r=c.query_one("select phase,changed-requested,coalesce(to_char(last_request at time zone 'UTC','YYYY-MM-DD HH24:MI:SS'),'Never') from dt2.session",&[])?;
+    let r=c.query_one("select case when bridge_until>now() then phase else 'offline' end,changed-requested,coalesce(to_char(last_request at time zone 'UTC','YYYY-MM-DD HH24:MI:SS'),'Never') from dt2.session",&[])?;
     let anki = match a.try_lock() {
         Ok(client) => match client.call("deckNames", json!({})) {
             Ok(names)
@@ -228,6 +294,14 @@ fn status(c: &mut Client, a: &Mutex<Anki>) -> Result<String> {
                 "0"
             },
         )
+        .replace(
+            "@database",
+            if r.get::<_, &str>(0) != "offline" && CONNECTED.load(Relaxed) {
+                "Connected"
+            } else {
+                "Reconnecting"
+            },
+        )
         .replace("@retries", &RETRIES.load(Relaxed).to_string())
         .replace("@cluster", &cluster().unwrap_or("Unknown".into()))
         .replace(
@@ -239,12 +313,36 @@ fn status(c: &mut Client, a: &Mutex<Anki>) -> Result<String> {
                 "working" => "Reviewing",
                 "queued" => "Queued",
                 "inspect" => "Inspect Anki before continuing",
+                "offline" => "Offline · wait for recovery",
                 _ => "Unknown",
             },
         )
         .replace("@anki", anki)
         .replace("@count", &r.get::<_, i64>(1).to_string())
         .replace("@time", r.get(2)))
+}
+fn offline_status() -> String {
+    let mut html = include_str!("status.html").to_owned();
+    for key in [
+        "cluster",
+        "anki",
+        "count",
+        "time",
+        "open",
+        "sessions",
+        "questions",
+        "grades",
+        "inspections",
+        "again",
+        "hard",
+        "good",
+        "easy",
+    ] {
+        html = html.replace(&format!("@{key}"), "—");
+    }
+    html.replace("@database", "Reconnecting")
+        .replace("@phase", "Offline · wait for recovery")
+        .replace("@retries", &RETRIES.load(Relaxed).to_string())
 }
 fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
     let web =
@@ -264,7 +362,7 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
                     Some(body) => (body, 200),
                     None => {
                         db = None;
-                        ("metrics unavailable".into(), 503)
+                        (telemetry::local_metrics(false), 200)
                     }
                 }
             }
@@ -277,10 +375,7 @@ fn dashboard(a: Arc<Mutex<Anki>>) -> Result<()> {
                     Some(page) => (page, 200),
                     None => {
                         db = None;
-                        (
-                            "Database unavailable. Check the DeckTalk deployment.".into(),
-                            503,
-                        )
+                        (offline_status(), 200)
                     }
                 }
             }

@@ -29,6 +29,7 @@ spec:
     metadata: {labels: {app: decktalk}}
     spec:
       serviceAccountName: decktalk
+      terminationGracePeriodSeconds: 90
       hostAliases:
       - ip: "HOST_IPV4"
         hostnames: ["host.docker.internal"]
@@ -56,7 +57,10 @@ spec:
           limits: {memory: 256Mi}
         volumeMounts:
         - {name: keys, mountPath: /keys, readOnly: true}
+        - {name: diagnostics, mountPath: /diagnostics}
       volumes:
+      - name: diagnostics
+        hostPath: {path: /var/lib/decktalk-diagnostics, type: Directory}
       - name: keys
         secret: {secretName: decktalk, defaultMode: 288}
 ---
