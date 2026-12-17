@@ -82,7 +82,7 @@ kbd{font:14px monospace}pre{line-height:1.7;word-break:break-word}pre.mermaid{ba
 ~/.decktalk/decktalk dashboard
 ~/.decktalk/decktalk tutor
 ~/.decktalk/decktalk configure
-~/.decktalk/decktalk version</pre><p>Start reuses your settings. Stop scales down the bridge with a best-effort last sync; verify AnkiWeb separately. Configure changes credentials and deck. Re-run the install command to update between sessions.</p></details>
+~/.decktalk/decktalk version</pre><p>Start reuses your settings. Stop scales down the bridge with a best-effort last sync; verify AnkiWeb separately. Configure changes credentials and deck and automatically rolls out the worker. Re-run the install command to update between sessions.</p></details>
 <details><summary>Build from source</summary><p>From a cloned repository run <code>bash rust/up.sh</code>. For an unbundled source checkout use <code>bash rust/diagnose.sh</code> for diagnostics.</p></details></section>
 <section id="voice"><h2>Start your first voice review</h2>
 <p>Paste the copied tutor prompt into a new ChatGPT chat on your Mac and send it. Open that same chat in Live on your iPhone. Need the prompt again? Run <code>~/.decktalk/decktalk tutor</code>.</p>
@@ -163,4 +163,4 @@ boxes.forEach(b=>b.onchange=update);update();document.querySelector('#reset').on
 document.querySelector('#reveal').onclick=function(){const open=this.getAttribute('aria-expanded')==='false';this.setAttribute('aria-expanded',String(open));this.textContent=open?'Hide answer':'Reveal answer';document.querySelector('#reply').textContent=open?'Tokyo':''};
 const links=[...document.querySelectorAll('aside a')];function mark(){let current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<155).pop()||links[0];links.forEach(a=>a.classList.toggle('active',a===current))}window.addEventListener('scroll',mark,{passive:true});mark();
 document.querySelector('#copy').onclick=async function(){try{await navigator.clipboard.writeText(document.querySelector('#command').textContent);this.textContent='Copied'}catch{this.textContent='Select the command above to copy'}}</script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js"></script><script>mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});</script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS" crossorigin="anonymous"></script><script>if(window.mermaid)mermaid.initialize({startOnLoad:true,theme:'neutral',securityLevel:'strict'});</script></body></html>
