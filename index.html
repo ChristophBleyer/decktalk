@@ -144,6 +144,13 @@ h2{font-size:24px}
 .theme-select{margin-top:2px}
 blockquote{padding:12px 14px;font-size:18px}
 }
+/* Seasonal snow: transform-only animations; never intercept navigation or taps. */
+.seasonal-snow{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:10}
+.seasonal-snow i{position:absolute;top:-12px;display:block;width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 2px #62768c;opacity:.72;animation:snowfall 15s linear infinite;animation-delay:var(--delay,0s);animation-duration:var(--duration,15s);left:var(--left,50%)}
+@keyframes snowfall{from{transform:translate3d(0,0,0)}to{transform:translate3d(22px,calc(100vh + 24px),0)}}
+.seasonal-snow.paused i{animation-play-state:paused}
+@media(max-width:420px){.seasonal-snow i:nth-child(n+9){display:none}}
+@media(prefers-reduced-motion:reduce){.seasonal-snow{display:none}.seasonal-snow i{animation:none}}
 </style>
 </head>
 <body>
@@ -331,5 +338,16 @@ const links=[...document.querySelectorAll('aside a')];function mark(){let curren
   document.addEventListener('decktalk-theme-change',renderDiagram);
   renderDiagram();
 }
+</script>
+<script>
+(()=>{const now=new Date(),month=now.getMonth();if(month!==11&&!(month===0&&now.getDate()<=6))return;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+if(motion.matches)return;
+const snow=document.createElement('div');snow.className='seasonal-snow';snow.setAttribute('aria-hidden','true');
+const positions=[4,12,23,34,46,57,68,80,89,96,39,73];
+positions.forEach((left,i)=>{const flake=document.createElement('i');const duration=12+(i*7%11);flake.style.setProperty('--left',left+'%');flake.style.setProperty('--duration',duration+'s');flake.style.setProperty('--delay',-(i*3%duration)+'s');snow.appendChild(flake)});
+document.body.appendChild(snow);
+const pause=()=>snow.classList.toggle('paused',document.hidden);document.addEventListener('visibilitychange',pause);pause();
+})();
 </script>
 </body></html>
