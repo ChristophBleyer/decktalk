@@ -40,13 +40,13 @@ details{border-top:1px solid var(--line);padding:11px 0;margin-top:10px}summary{
 [data-theme="rainbow"] .theme-select{color:#301044;background:linear-gradient(90deg,#ffc0de,#fff0a0,#b1ffb8,#c5ddff);border:2px solid #fff;color-scheme:light;font-weight:750}
 [data-theme="rainbow"] .theme-select option{background:#fff1ff;color:#301044}
 [data-theme="rainbow"] article section{--hue:320;border:3px solid hsl(var(--hue) 78% 46%);background:linear-gradient(135deg,hsl(var(--hue) 100% 93%),#fff 57%,hsl(var(--hue) 100% 90%));box-shadow:5px 6px 0 hsl(var(--hue) 82% 50% / .36);border-radius:20px}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #access{--hue:25}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #run{--hue:46}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #voice{--hue:139}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #daily{--hue:187}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #help{--hue:225}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #diagnostics{--hue:268}
-:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #design{--hue:301}
+[data-theme="rainbow"] #access,[data-theme="rainbow-dark"] #access{--hue:25}
+[data-theme="rainbow"] #run,[data-theme="rainbow-dark"] #run{--hue:46}
+[data-theme="rainbow"] #voice,[data-theme="rainbow-dark"] #voice{--hue:139}
+[data-theme="rainbow"] #daily,[data-theme="rainbow-dark"] #daily{--hue:187}
+[data-theme="rainbow"] #help,[data-theme="rainbow-dark"] #help{--hue:225}
+[data-theme="rainbow"] #diagnostics,[data-theme="rainbow-dark"] #diagnostics{--hue:268}
+[data-theme="rainbow"] #design,[data-theme="rainbow-dark"] #design{--hue:301}
 [data-theme="rainbow"] section h2{color:hsl(var(--hue) 85% 25%)}
 [data-theme="rainbow"] section .number{background:hsl(var(--hue) 100% 70%);color:#28103b;border:2px solid hsl(var(--hue) 80% 34%);box-shadow:2px 2px 0 hsl(var(--hue) 80% 70%)}
 [data-theme="rainbow"] aside{background:#ffffffa8;padding:10px;border-radius:16px;border:2px solid #b770e8}
@@ -94,6 +94,56 @@ details{border-top:1px solid var(--line);padding:11px 0;margin-top:10px}summary{
 [data-theme="rainbow-dark"] .warning{border-left-color:#ffa64b}
 [data-theme="rainbow-dark"] progress::-webkit-progress-value{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
 [data-theme="rainbow-dark"] progress::-moz-progress-bar{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
+/* Small-screen layout and graceful fallbacks for older Safari. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+h1{font-size:56px;font-size:clamp(42px,6.6vw,80px)}
+h2{font-size:28px;font-size:clamp(24px,3vw,32px)}
+section{padding:24px;padding:clamp(20px,4vw,32px)}
+.hero>*,article,section,.cmd-row>div,.settings div,.states div,.step-head h2{min-width:0}
+pre,code,.cmd-row,.settings div,section{word-wrap:break-word;overflow-wrap:break-word;overflow-wrap:anywhere}
+img,svg{max-width:100%}
+.check.is-checked{background:var(--checked-bg)}
+@media(max-width:800px){
+.wrap{width:100%;padding-left:15px;padding-right:15px}
+nav,.navlinks{gap:0}
+nav .brand{margin:0 12px 8px 0}
+.navlinks{width:100%;justify-content:flex-start;align-items:center}
+.navlinks a,.theme-select{margin:0 12px 6px 0;min-height:44px}
+.navlinks a{display:flex;align-items:center}
+.theme-select{font-size:16px;max-width:100%;margin-right:0}
+.hero>*+*{margin-top:24px}
+.hero{gap:0}
+.step-head .number{margin-right:12px}
+.step-head{gap:0}
+.track{flex-wrap:wrap}
+.track>*{margin-right:8px}
+.track progress{min-width:60px}
+.check{min-height:44px;gap:0}
+.check input{margin-right:10px}
+.command .copy,.cmd-row button,.reset,summary{min-height:44px}
+.cmd-row{gap:0}
+.cmd-row button{margin-left:10px}
+}
+@media(max-width:420px){
+.wrap{padding-left:12px;padding-right:12px}
+.hero h1{font-size:40px}
+.hero .cta{max-width:100%}
+.voice-card{padding:16px}
+section{padding:16px}
+h2{font-size:24px}
+.number{width:32px;height:32px}
+.track{display:flex;flex-wrap:wrap}
+.track progress{flex:1 1 100%;margin:0 0 4px}
+.track span{flex:1}
+.track .reset{margin-right:0}
+.cmd-row{display:block}
+.cmd-row button{margin:8px 0 0;display:block;width:100%}
+.command pre{padding:12px}
+.command .copy{margin-left:12px;margin-right:12px;width:calc(100% - 24px)}
+.navlinks a{margin-right:12px}
+.theme-select{margin-top:2px}
+blockquote{padding:12px 14px;font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -233,30 +283,45 @@ const themeRoot=document.documentElement, themeSelect=document.querySelector('#t
 function applyTheme(preference,save=false){const resolved=preference==='system'?(systemTheme.matches?'dark':'light'):preference;const changed=themeRoot.dataset.theme!==resolved;themeRoot.dataset.themePreference=preference;themeRoot.dataset.theme=resolved;themeSelect.value=preference;if(save){try{localStorage.setItem('decktalk-theme',preference)}catch{}}if(changed)document.dispatchEvent(new Event('decktalk-theme-change'))}
 applyTheme(themeRoot.dataset.themePreference||'system');
 themeSelect.addEventListener('change',()=>applyTheme(themeSelect.value,true));
-systemTheme.addEventListener('change',()=>{if(themeSelect.value==='system')applyTheme('system')});
+const systemChanged=()=>{if(themeSelect.value==='system')applyTheme('system')};if(systemTheme.addEventListener)systemTheme.addEventListener('change',systemChanged);else if(systemTheme.addListener)systemTheme.addListener(systemChanged);
 const boxes=[...document.querySelectorAll('input[data-step]')], key='decktalk-checklist-3';
-function update(){const n=boxes.filter(b=>b.checked).length;document.querySelector('#progress').value=n;document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(boxes.map(b=>[b.dataset.step,b.checked]))))}catch{}}
+function update(){const n=boxes.filter(b=>b.checked).length;const state={};boxes.forEach(b=>{state[b.dataset.step]=b.checked;b.closest('.check').classList.toggle('is-checked',b.checked)});document.querySelector('#progress').value=n;document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 try{const saved=JSON.parse(localStorage.getItem(key)||'{}');boxes.forEach(b=>b.checked=saved[b.dataset.step]===true)}catch{}
 boxes.forEach(b=>b.addEventListener('change',update));update();document.querySelector('#reset').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);update()});
 document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const content=document.getElementById(button.dataset.copy);try{await navigator.clipboard.writeText(content.textContent);button.textContent='Copied'}catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(content);selection.removeAllRanges();selection.addRange(range);button.textContent='Text selected'}}));
 const links=[...document.querySelectorAll('aside a')];function mark(){let current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<155).pop()||links[0];links.forEach(a=>a.classList.toggle('active',a===current))}window.addEventListener('scroll',mark,{passive:true});mark();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS" crossorigin="anonymous"></script>
+
 <script>
-if(window.mermaid){
+{
   const diagram=document.querySelector('#diagram'), details=diagram.closest('details'), output=diagram.querySelector('.mermaid'), source=output.textContent;
-  let renderedTheme=null, busy=false, renderId=0;
+  let renderedTheme=null, busy=false, renderId=0, mermaidLoading=null;
+  function loadMermaid(){
+    if(window.mermaid)return Promise.resolve(window.mermaid);
+    if(!mermaidLoading)mermaidLoading=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js';
+      script.integrity='sha384-o+g/BxPwhi0C3RK7oQBxQuNimeafQ3GE/ST4iT2BxVI4Wzt60SH4pq9iXVYujjaS';
+      script.crossOrigin='anonymous';
+      script.onload=()=>window.mermaid?resolve(window.mermaid):reject(new Error('Mermaid unavailable'));
+      script.onerror=()=>reject(new Error('Mermaid unavailable'));
+      document.head.appendChild(script);
+    });
+    return mermaidLoading;
+  }
   async function renderDiagram(){
     if(!details.open||busy||renderedTheme===document.documentElement.dataset.theme)return;
     busy=true;
     try{
+      const mermaid=await loadMermaid();
+      if(!details.open)return;
       do{
         const theme=document.documentElement.dataset.theme;
         const darkRainbow=theme==='rainbow-dark', rainbow=theme==='rainbow'||darkRainbow;
         mermaid.initialize({startOnLoad:false,theme:rainbow?'base':theme==='dark'?'dark':'neutral',securityLevel:'strict',...(darkRainbow?{themeVariables:{darkMode:true,background:'#21182e',primaryColor:'#4b2957',primaryTextColor:'#fff0ff',primaryBorderColor:'#f4a2ed',secondaryColor:'#244b37',tertiaryColor:'#263b61',lineColor:'#d3baff',textColor:'#f7ecff',clusterBkg:'#3f321e',clusterBorder:'#ffcc76',edgeLabelBackground:'#352448',fontFamily:'system-ui, sans-serif'}}:rainbow?{themeVariables:{primaryColor:'#ffb5e5',primaryTextColor:'#351052',primaryBorderColor:'#ab22b4',secondaryColor:'#aef6b2',tertiaryColor:'#a8dcff',lineColor:'#7426ad',clusterBkg:'#fff0a3',clusterBorder:'#dc8700',edgeLabelBackground:'#f3d9ff',fontFamily:'system-ui, sans-serif'}}:{})});
         const {svg,bindFunctions}=await mermaid.render('decktalk-architecture-'+(++renderId),source);
         output.innerHTML=svg;
-        bindFunctions?.(output);
+        if(bindFunctions)bindFunctions(output);
         renderedTheme=theme;
       }while(details.open&&renderedTheme!==document.documentElement.dataset.theme);
     }catch{output.textContent=source;renderedTheme=null}
