@@ -7,7 +7,7 @@
 <meta name="description" content="Set up DeckTalk on your Mac and review Anki cards by voice with ChatGPT on your iPhone.">
 <link rel="icon" href="logo.png">
 <script>
-(()=>{const root=document.documentElement;let preference='system';try{const saved=localStorage.getItem('decktalk-theme');if(['system','light','dark','rainbow'].includes(saved))preference=saved}catch{}root.dataset.themePreference=preference;root.dataset.theme=preference==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference})();
+(()=>{const root=document.documentElement;let preference='system';try{const saved=localStorage.getItem('decktalk-theme');if(['system','light','dark','rainbow','rainbow-dark'].includes(saved))preference=saved}catch{}root.dataset.themePreference=preference;root.dataset.theme=preference==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference})();
 </script>
 <style>
 :root{color-scheme:light;--ink:#172e36;--muted:#526c73;--accent:#116b61;--line:#dce7e3;--paper:#fff;--bg:#f4f7f5}
@@ -40,13 +40,13 @@ details{border-top:1px solid var(--line);padding:11px 0;margin-top:10px}summary{
 [data-theme="rainbow"] .theme-select{color:#301044;background:linear-gradient(90deg,#ffc0de,#fff0a0,#b1ffb8,#c5ddff);border:2px solid #fff;color-scheme:light;font-weight:750}
 [data-theme="rainbow"] .theme-select option{background:#fff1ff;color:#301044}
 [data-theme="rainbow"] article section{--hue:320;border:3px solid hsl(var(--hue) 78% 46%);background:linear-gradient(135deg,hsl(var(--hue) 100% 93%),#fff 57%,hsl(var(--hue) 100% 90%));box-shadow:5px 6px 0 hsl(var(--hue) 82% 50% / .36);border-radius:20px}
-[data-theme="rainbow"] #access{--hue:25}
-[data-theme="rainbow"] #run{--hue:46}
-[data-theme="rainbow"] #voice{--hue:139}
-[data-theme="rainbow"] #daily{--hue:187}
-[data-theme="rainbow"] #help{--hue:225}
-[data-theme="rainbow"] #diagnostics{--hue:268}
-[data-theme="rainbow"] #design{--hue:301}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #access{--hue:25}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #run{--hue:46}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #voice{--hue:139}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #daily{--hue:187}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #help{--hue:225}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #diagnostics{--hue:268}
+:is([data-theme="rainbow"],[data-theme="rainbow-dark"]) #design{--hue:301}
 [data-theme="rainbow"] section h2{color:hsl(var(--hue) 85% 25%)}
 [data-theme="rainbow"] section .number{background:hsl(var(--hue) 100% 70%);color:#28103b;border:2px solid hsl(var(--hue) 80% 34%);box-shadow:2px 2px 0 hsl(var(--hue) 80% 70%)}
 [data-theme="rainbow"] aside{background:#ffffffa8;padding:10px;border-radius:16px;border:2px solid #b770e8}
@@ -69,11 +69,36 @@ details{border-top:1px solid var(--line);padding:11px 0;margin-top:10px}summary{
 [data-theme="rainbow"] .footer{font-weight:650}
 [data-theme="rainbow"] progress::-webkit-progress-value{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
 [data-theme="rainbow"] progress::-moz-progress-bar{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
+/* Dark rainbow: static gradients, no animations or new resources. */
+:root[data-theme="rainbow-dark"]{color-scheme:dark;--ink:#f7ecff;--muted:#dac7e9;--accent:#f1a9ff;--line:#684c86;--paper:#21182e;--bg:#181221;--sidebar-ink:#f2dfff;--sidebar-active-bg:#583080;--sidebar-active-ink:#fff;--sidebar-label:#e0c4ff;--number-bg:#4a2d6c;--control-ink:#fff0ff;--check-bg:#203d29;--checked-bg:#295534;--note-bg:#25335b;--note-ink:#e0eaff;--warning-bg:#4d351c;--warning-ink:#ffe2a5;--code-bg:#3e2855;--pre-bg:#25203e;--pre-ink:#eadfff;--quote-bg:#42213c;--quote-line:#ff81d6;--settings-bg:#353041;--state-bg:#1d443b;--state-ink:#d1f6e8;--state-strong:#a1f5b5;--command-row:#36254a;--control-bg:#4b3268;--help-heading:#f6dfff;--help-ink:#f0dff8;--diagram-ink:#f2deff;--footer-ink:#ead7f3;--footer-link:#f4baff;--focus:#ffe073}
+[data-theme="rainbow-dark"] body{background:linear-gradient(125deg,#2c132b,#302018,#283018,#123128,#142b40,#291b44,#30132b)}
+[data-theme="rainbow-dark"] header{background:linear-gradient(115deg,#431b36,#482710,#3c3411,#124331,#183454,#3e205c,#451b40);border-bottom:7px solid transparent;border-image:linear-gradient(90deg,#ff509c,#ffa949,#ffe56b,#80ed8e,#63dfff,#aa91ff,#ff84e0) 1}
+[data-theme="rainbow-dark"] .hero h1 em{color:#ffe56b}
+[data-theme="rainbow-dark"] .hero .cta,[data-theme="rainbow-dark"] .command .copy,[data-theme="rainbow-dark"] .cmd-row button{background:linear-gradient(100deg,#ffabec,#ffea6e,#9bffa4,#a6e6ff);color:#28103b}
+[data-theme="rainbow-dark"] .voice-card{background:linear-gradient(135deg,#402461,#56203f,#203d70);border-color:#b991ec}
+[data-theme="rainbow-dark"] .voice-card span{color:#ffe56b}
+[data-theme="rainbow-dark"] .theme-select{background:#38234d;border-color:#b991ec;color:#fff0ff;color-scheme:dark}
+[data-theme="rainbow-dark"] .theme-select option{background:#30203f;color:#fff0ff}
+[data-theme="rainbow-dark"] article section{--hue:320;border:3px solid hsl(var(--hue) 65% 58%);background:linear-gradient(135deg,hsl(var(--hue) 32% 15%),#21182e 60%,hsl(var(--hue) 30% 17%));border-radius:20px;box-shadow:none}
+[data-theme="rainbow-dark"] section h2{color:hsl(var(--hue) 90% 80%)}
+[data-theme="rainbow-dark"] section .number{background:hsl(var(--hue) 80% 75%);color:#28103b;border:2px solid hsl(var(--hue) 65% 58%)}
+[data-theme="rainbow-dark"] aside{background:#21182e;padding:10px;border-radius:16px;border:2px solid #684c86}
+[data-theme="rainbow-dark"] aside a:nth-of-type(3n+1),[data-theme="rainbow-dark"] .settings div:nth-child(3n+1),[data-theme="rainbow-dark"] .cmd-row:nth-child(3n+1),[data-theme="rainbow-dark"] .help-list div:nth-child(3n+1){background:#432645}
+[data-theme="rainbow-dark"] aside a:nth-of-type(3n+2),[data-theme="rainbow-dark"] .settings div:nth-child(3n+2),[data-theme="rainbow-dark"] .cmd-row:nth-child(3n+2),[data-theme="rainbow-dark"] .help-list div:nth-child(3n+2){background:#43351e}
+[data-theme="rainbow-dark"] aside a:nth-of-type(3n),[data-theme="rainbow-dark"] .settings div:nth-child(3n),[data-theme="rainbow-dark"] .cmd-row:nth-child(3n),[data-theme="rainbow-dark"] .help-list div:nth-child(3n){background:#20413f}
+[data-theme="rainbow-dark"] aside a.active,[data-theme="rainbow-dark"] aside a:hover{background:#583080;color:#fff}
+[data-theme="rainbow-dark"] aside a{margin:3px 0}
+[data-theme="rainbow-dark"] .command{background:linear-gradient(115deg,#291b50,#45203f,#162e50);border:2px solid #9966c4}
+[data-theme="rainbow-dark"] .check{border:2px solid #79cc66}
+[data-theme="rainbow-dark"] .note{border-left:4px solid #84a5ff}
+[data-theme="rainbow-dark"] .warning{border-left-color:#ffa64b}
+[data-theme="rainbow-dark"] progress::-webkit-progress-value{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
+[data-theme="rainbow-dark"] progress::-moz-progress-bar{background:linear-gradient(90deg,#ff389c,#ff9c26,#ffdf13,#32cb5c,#13bfff,#9b4dff)}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk</a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option></select></div></nav>
+<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk</a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option><option value="rainbow-dark">🌈 Dark rainbow</option></select></div></nav>
 <div class="hero">
 <div><h1>Your Anki deck,<br><em>out loud.</em></h1><p>Review your cards on your iPhone with ChatGPT Live. Anki on your Mac grades and schedules the real cards.</p><a class="cta" href="#setup">Start the 4-step setup</a></div>
 <div class="voice-card"><span>After setup, just say</span><q>Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.</q><p>No copied tutor prompt. No separate iPhone app.</p></div>
@@ -227,8 +252,8 @@ if(window.mermaid){
     try{
       do{
         const theme=document.documentElement.dataset.theme;
-        const rainbow=theme==='rainbow';
-        mermaid.initialize({startOnLoad:false,theme:rainbow?'base':theme==='dark'?'dark':'neutral',securityLevel:'strict',...(rainbow?{themeVariables:{primaryColor:'#ffb5e5',primaryTextColor:'#351052',primaryBorderColor:'#ab22b4',secondaryColor:'#aef6b2',tertiaryColor:'#a8dcff',lineColor:'#7426ad',clusterBkg:'#fff0a3',clusterBorder:'#dc8700',edgeLabelBackground:'#f3d9ff',fontFamily:'system-ui, sans-serif'}}:{})});
+        const darkRainbow=theme==='rainbow-dark', rainbow=theme==='rainbow'||darkRainbow;
+        mermaid.initialize({startOnLoad:false,theme:rainbow?'base':theme==='dark'?'dark':'neutral',securityLevel:'strict',...(darkRainbow?{themeVariables:{darkMode:true,background:'#21182e',primaryColor:'#4b2957',primaryTextColor:'#fff0ff',primaryBorderColor:'#f4a2ed',secondaryColor:'#244b37',tertiaryColor:'#263b61',lineColor:'#d3baff',textColor:'#f7ecff',clusterBkg:'#3f321e',clusterBorder:'#ffcc76',edgeLabelBackground:'#352448',fontFamily:'system-ui, sans-serif'}}:rainbow?{themeVariables:{primaryColor:'#ffb5e5',primaryTextColor:'#351052',primaryBorderColor:'#ab22b4',secondaryColor:'#aef6b2',tertiaryColor:'#a8dcff',lineColor:'#7426ad',clusterBkg:'#fff0a3',clusterBorder:'#dc8700',edgeLabelBackground:'#f3d9ff',fontFamily:'system-ui, sans-serif'}}:{})});
         const {svg,bindFunctions}=await mermaid.render('decktalk-architecture-'+(++renderId),source);
         output.innerHTML=svg;
         bindFunctions?.(output);
