@@ -7,7 +7,7 @@
 <meta name="description" content="Set up DeckTalk on your Mac and review Anki cards by voice with ChatGPT on your iPhone.">
 <link rel="icon" href="logo.png">
 <script>
-(()=>{const root=document.documentElement;let preference='system';try{const saved=localStorage.getItem('decktalk-theme');if(['system','light','dark','rainbow','rainbow-dark'].includes(saved))preference=saved}catch{}root.dataset.themePreference=preference;root.dataset.theme=preference==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference})();
+(()=>{const root=document.documentElement;let preference='system';try{const saved=localStorage.getItem('decktalk-theme');if(['system','light','dark','rainbow','rainbow-dark','block-world'].includes(saved))preference=saved}catch{}root.dataset.themePreference=preference;root.dataset.theme=preference==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference})();
 </script>
 <style>
 :root{color-scheme:light;--ink:#172e36;--muted:#526c73;--accent:#116b61;--line:#dce7e3;--paper:#fff;--bg:#f4f7f5}
@@ -151,11 +151,40 @@ blockquote{padding:12px 14px;font-size:18px}
 .seasonal-snow.paused i{animation-play-state:paused}
 @media(max-width:420px){.seasonal-snow i:nth-child(n+9){display:none}}
 @media(prefers-reduced-motion:reduce){.seasonal-snow{display:none}.seasonal-snow i{animation:none}}
+/* Block world: original voxel-inspired palette and CSS shapes; no game assets or external fonts. */
+:root[data-theme="block-world"]{color-scheme:dark;--ink:#f3f5e5;--muted:#c0cfb7;--accent:#b4ed81;--line:#617659;--paper:#253529;--bg:#18261e;--sidebar-ink:#e0e9ce;--sidebar-active-bg:#44603b;--sidebar-active-ink:#e4ffb9;--sidebar-label:#c1d9a8;--number-bg:#abd76d;--control-ink:#1b311c;--check-bg:#354731;--checked-bg:#45603a;--note-bg:#253e3c;--note-ink:#d0f0ea;--warning-bg:#4b3620;--warning-ink:#ffdf9c;--code-bg:#354538;--pre-bg:#19281e;--pre-ink:#d5f1ba;--quote-bg:#374835;--quote-line:#a8dc70;--settings-bg:#354538;--state-bg:#30483a;--state-ink:#d5e7d0;--state-strong:#bded89;--command-row:#304236;--control-bg:#b2d979;--help-heading:#d9f3b4;--help-ink:#d0ddc4;--diagram-ink:#e7f2ce;--footer-ink:#c2d4b8;--footer-link:#b4ed81;--focus:#ffdc76}
+[data-theme="block-world"] body{background-color:var(--bg);background-image:linear-gradient(90deg,#ffffff06 1px,transparent 1px),linear-gradient(#ffffff06 1px,transparent 1px);background-size:32px 32px}
+[data-theme="block-world"] header{background:#193840;background-image:linear-gradient(135deg,#203f4b,#355d60 60%,#42644c);border-bottom:8px solid #90b957;box-shadow:0 6px 0 #75523c,0 12px 0 #483b2d}
+[data-theme="block-world"] .brand,[data-theme="block-world"] h1,[data-theme="block-world"] h2,[data-theme="block-world"] h3{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em}
+[data-theme="block-world"] .hero h1{color:#f3f9e6;text-shadow:3px 3px #142c2b}
+[data-theme="block-world"] .hero h1 em{font-family:inherit;font-style:normal;color:#b9ee80}
+[data-theme="block-world"] .hero .cta,[data-theme="block-world"] .command .copy,[data-theme="block-world"] .cmd-row button{color:#1b311c;background:#b2d979;border:2px solid #e0f6ac;border-bottom:5px solid #56733e;border-right:4px solid #759e50;border-radius:0}
+[data-theme="block-world"] .hero .cta:hover,[data-theme="block-world"] .command .copy:hover,[data-theme="block-world"] .cmd-row button:hover{background:#d2ed99}
+[data-theme="block-world"] .voice-card{background:#294039;border-radius:0;border:3px solid #89b37a;border-bottom-color:#43624d;border-right-color:#43624d;box-shadow:7px 7px 0 #152c29}
+[data-theme="block-world"] .voice-card span{color:#c6eb9c}
+[data-theme="block-world"] article section{border:3px solid #617659;border-top:6px solid #8aaf5b;border-radius:0;box-shadow:4px 4px 0 #0f1b15}
+[data-theme="block-world"] #access{border-top-color:#bd9866}
+[data-theme="block-world"] #run{border-top-color:#e0bc60}
+[data-theme="block-world"] #voice{border-top-color:#67b9aa}
+[data-theme="block-world"] #daily{border-top-color:#86bfcf}
+[data-theme="block-world"] #help{border-top-color:#c995b8}
+[data-theme="block-world"] #diagnostics{border-top-color:#d39767}
+[data-theme="block-world"] #design{border-top-color:#bca2df}
+[data-theme="block-world"] .number{border-radius:0;border:2px solid #e0f6ac;border-bottom-color:#56733e;border-right-color:#56733e}
+[data-theme="block-world"] .theme-select{background:#21392f;color:#f0f8e7;border:2px solid #a7c58c;border-radius:0}
+[data-theme="block-world"] .theme-select option{background:#21392f;color:#f0f8e7}
+[data-theme="block-world"] aside a,[data-theme="block-world"] .check,[data-theme="block-world"] .note,[data-theme="block-world"] .command,[data-theme="block-world"] .settings div,[data-theme="block-world"] .states div,[data-theme="block-world"] .cmd-row,[data-theme="block-world"] .help-list div,[data-theme="block-world"] pre,[data-theme="block-world"] code,[data-theme="block-world"] blockquote{border-radius:0}
+[data-theme="block-world"] .command{background:#172820;border:2px solid #627b66;color:#edfae1}
+[data-theme="block-world"] .check{border:2px solid #789565}
+[data-theme="block-world"] progress::-webkit-progress-bar{background:#19281e}
+[data-theme="block-world"] progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#a8d66d 0,#a8d66d 12px,#739c4a 12px,#739c4a 15px)}
+[data-theme="block-world"] progress::-moz-progress-bar{background:repeating-linear-gradient(90deg,#a8d66d 0,#a8d66d 12px,#739c4a 12px,#739c4a 15px)}
+@media(max-width:420px){[data-theme="block-world"] .hero h1{font-size:clamp(34px,10vw,40px);overflow-wrap:break-word}[data-theme="block-world"] .voice-card,[data-theme="block-world"] article section{box-shadow:3px 3px 0 #0f1b15}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk</a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option><option value="rainbow-dark">🌈 Dark rainbow</option></select></div></nav>
+<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk</a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option><option value="rainbow-dark">🌈 Dark rainbow</option><option value="block-world">⛏ Minecraft-inspired</option></select></div></nav>
 <div class="hero">
 <div><h1>Your Anki deck,<br><em>out loud.</em></h1><p>Review your cards on your iPhone with ChatGPT Live. Anki on your Mac grades and schedules the real cards.</p><a class="cta" href="#setup">Start the 4-step setup</a></div>
 <div class="voice-card"><span>After setup, just say</span><q>Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.</q><p>No copied tutor prompt. No separate iPhone app.</p></div>
@@ -324,8 +353,8 @@ const links=[...document.querySelectorAll('aside a')];function mark(){let curren
       if(!details.open)return;
       do{
         const theme=document.documentElement.dataset.theme;
-        const darkRainbow=theme==='rainbow-dark', rainbow=theme==='rainbow'||darkRainbow;
-        mermaid.initialize({startOnLoad:false,theme:rainbow?'base':theme==='dark'?'dark':'neutral',securityLevel:'strict',...(darkRainbow?{themeVariables:{darkMode:true,background:'#21182e',primaryColor:'#4b2957',primaryTextColor:'#fff0ff',primaryBorderColor:'#f4a2ed',secondaryColor:'#244b37',tertiaryColor:'#263b61',lineColor:'#d3baff',textColor:'#f7ecff',clusterBkg:'#3f321e',clusterBorder:'#ffcc76',edgeLabelBackground:'#352448',fontFamily:'system-ui, sans-serif'}}:rainbow?{themeVariables:{primaryColor:'#ffb5e5',primaryTextColor:'#351052',primaryBorderColor:'#ab22b4',secondaryColor:'#aef6b2',tertiaryColor:'#a8dcff',lineColor:'#7426ad',clusterBkg:'#fff0a3',clusterBorder:'#dc8700',edgeLabelBackground:'#f3d9ff',fontFamily:'system-ui, sans-serif'}}:{})});
+        const blockWorld=theme==='block-world', darkRainbow=theme==='rainbow-dark', rainbow=theme==='rainbow'||darkRainbow;
+        mermaid.initialize({startOnLoad:false,theme:rainbow||blockWorld?'base':theme==='dark'?'dark':'neutral',securityLevel:'strict',...(blockWorld?{themeVariables:{darkMode:true,background:'#253529',primaryColor:'#38533a',primaryTextColor:'#f3f5e5',primaryBorderColor:'#b2d979',secondaryColor:'#294951',tertiaryColor:'#52422e',lineColor:'#c3d6af',textColor:'#f3f5e5',clusterBkg:'#2e4033',clusterBorder:'#9fb983',edgeLabelBackground:'#26382d',fontFamily:'monospace'}}:darkRainbow?{themeVariables:{darkMode:true,background:'#21182e',primaryColor:'#4b2957',primaryTextColor:'#fff0ff',primaryBorderColor:'#f4a2ed',secondaryColor:'#244b37',tertiaryColor:'#263b61',lineColor:'#d3baff',textColor:'#f7ecff',clusterBkg:'#3f321e',clusterBorder:'#ffcc76',edgeLabelBackground:'#352448',fontFamily:'system-ui, sans-serif'}}:rainbow?{themeVariables:{primaryColor:'#ffb5e5',primaryTextColor:'#351052',primaryBorderColor:'#ab22b4',secondaryColor:'#aef6b2',tertiaryColor:'#a8dcff',lineColor:'#7426ad',clusterBkg:'#fff0a3',clusterBorder:'#dc8700',edgeLabelBackground:'#f3d9ff',fontFamily:'system-ui, sans-serif'}}:{})});
         const {svg,bindFunctions}=await mermaid.render('decktalk-architecture-'+(++renderId),source);
         output.innerHTML=svg;
         if(bindFunctions)bindFunctions(output);
