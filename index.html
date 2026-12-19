@@ -14,7 +14,7 @@ function deckTalkChristmas(now){var month=now.getMonth(),day=now.getDate();retur
   if(deckTalkChristmas(new Date()))root.setAttribute('data-season','christmas');
   try{
     var saved=localStorage.getItem('decktalk-theme');
-    if(['system','light','dark','rainbow','rainbow-dark','block-world'].indexOf(saved)!==-1)preference=saved;
+    if(['system','light','dark','rainbow','rainbow-dark','block-world','pilates-princess'].indexOf(saved)!==-1)preference=saved;
   }catch(error){}
   root.setAttribute('data-theme-preference',preference);
   root.setAttribute('data-theme',preference==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference);
@@ -259,11 +259,49 @@ blockquote{padding:12px 14px;font-size:18px}
   .voice-card{padding:14px}
   .voice-card q{font-size:20px}
 }
+
+/* Pilates princess — quiet, tonal neutrals and soft pink, with high-contrast type. */
+:root[data-theme="pilates-princess"]{color-scheme:light;--ink:#392b29;--muted:#735e58;--accent:#8a454f;--line:#e4d3c9;--paper:#fffaf6;--bg:#f4eae3;--sidebar-ink:#65504a;--sidebar-active-bg:#eedbd8;--sidebar-active-ink:#693440;--sidebar-label:#735950;--number-bg:#efd9d5;--control-ink:#713843;--check-bg:#f3e7df;--checked-bg:#ead7d1;--note-bg:#f5e8e4;--note-ink:#624841;--warning-bg:#f6e5ce;--warning-ink:#704a21;--code-bg:#f0e2d9;--pre-bg:#f2e7df;--pre-ink:#523e36;--quote-bg:#f3e1df;--quote-line:#b16f79;--settings-bg:#f3e8e0;--state-bg:#f0e3db;--state-ink:#684f45;--state-strong:#713843;--command-row:#f1e4dc;--control-bg:#ead5ce;--help-heading:#523b35;--help-ink:#684e46;--diagram-ink:#513b34;--footer-ink:#735e58;--footer-link:#824853;--focus:#aa6470}
+[data-theme="pilates-princess"] header{background:#e8cfc6;background-image:linear-gradient(135deg,#f5e6db,#eacfc9 58%,#dabcaf);color:#392b29;border-bottom:1px solid #d5b9ab}
+[data-theme="pilates-princess"] nav{border-bottom-color:#b592874d}
+[data-theme="pilates-princess"] .brand,[data-theme="pilates-princess"] .navlinks a{color:#513b34}
+[data-theme="pilates-princess"] .hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.05em;color:#3b2b26}
+[data-theme="pilates-princess"] .hero h1 em{color:#8a454f;font-weight:400}
+[data-theme="pilates-princess"] .hero p{color:#634b40}
+[data-theme="pilates-princess"] .hero .cta{background:#5b3e39;color:#fffaf6;border-radius:28px}
+[data-theme="pilates-princess"] .hero .cta:hover{background:#74474e}
+[data-theme="pilates-princess"] .voice-card{background:#fff5ee;border:1px solid #cfae9f;border-radius:28px;box-shadow:0 12px 30px #66413c16}
+[data-theme="pilates-princess"] .voice-card span{color:#8a454f}
+[data-theme="pilates-princess"] .voice-card q{color:#51352e}
+[data-theme="pilates-princess"] .voice-card p{color:#71574d}
+[data-theme="pilates-princess"] .theme-select{background:#f9eee7;color:#513b34;border:1px solid #ad8a7f;color-scheme:light;border-radius:18px}
+[data-theme="pilates-princess"] .theme-select option{background:#fff5ee;color:#513b34}
+[data-theme="pilates-princess"] article section{border-radius:24px;box-shadow:0 4px 16px #68463c0b}
+[data-theme="pilates-princess"] section h2{color:#523a34}
+[data-theme="pilates-princess"] .command{background:#523c37;color:#fff7ef}
+[data-theme="pilates-princess"] .command .copy{background:#f1d8d1;color:#583b35;border-radius:22px}
+[data-theme="pilates-princess"] .cmd-row button{border-radius:18px}
+[data-theme="pilates-princess"] .seasonal-snow i{box-shadow:0 0 2px #84695f}
+@media(max-width:420px){[data-theme="pilates-princess"] .hero h1{font-size:38px;line-height:1.08}[data-theme="pilates-princess"] .voice-card,[data-theme="pilates-princess"] article section{border-radius:18px}}
+
+/* Readable fallback on older WebViews without CSS custom properties. */
+@supports not (color:var(--ink)){
+  [data-theme="pilates-princess"] body{background:#f4eae3;color:#392b29}
+  [data-theme="pilates-princess"] section{background:#fffaf6;border-color:#e4d3c9}
+  [data-theme="pilates-princess"] article a,[data-theme="pilates-princess"] summary,[data-theme="pilates-princess"] .reset{color:#8a454f}
+  [data-theme="pilates-princess"] .intro,[data-theme="pilates-princess"] .track,[data-theme="pilates-princess"] .cmd-row span{color:#735e58}
+  [data-theme="pilates-princess"] .number,[data-theme="pilates-princess"] .check,[data-theme="pilates-princess"] .note,[data-theme="pilates-princess"] .settings div,[data-theme="pilates-princess"] .states div,[data-theme="pilates-princess"] .cmd-row,[data-theme="pilates-princess"] .help-list div,[data-theme="pilates-princess"] code,[data-theme="pilates-princess"] pre,[data-theme="pilates-princess"] blockquote{background:#f3e7df;color:#523e36}
+  [data-theme="pilates-princess"] .check.is-checked{background:#ead7d1}
+  [data-theme="pilates-princess"] .warning{background:#f6e5ce;color:#704a21}
+  [data-theme="pilates-princess"] .command pre{background:#523c37;color:#fff7ef}
+  [data-theme="pilates-princess"] .cmd-row button{background:#ead5ce;color:#713843}
+}
+@media(max-width:360px){[data-theme="pilates-princess"] .hero h1{font-size:34px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk<span class="christmas-santa" aria-hidden="true">🎅</span></a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option><option value="rainbow-dark">🌈 Dark rainbow</option><option value="block-world">⛏ Minecraft-inspired</option></select></div></nav>
+<nav><a class="brand" href="#"><img src="logo.png" alt="">DeckTalk<span class="christmas-santa" aria-hidden="true">🎅</span></a><div class="navlinks"><a href="#setup">Setup</a><a href="#daily">Daily use</a><a href="#help">Help</a><a href="https://github.com/ChristophBleyer/decktalk">GitHub</a><select class="theme-select" id="theme" aria-label="Color theme"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="rainbow">🌈 Rainbow mode</option><option value="rainbow-dark">🌈 Dark rainbow</option><option value="block-world">⛏ Minecraft-inspired</option><option value="pilates-princess">Pilates princess</option></select></div></nav>
 <div class="hero">
 <div><h1>Your Anki deck,<br><em>out loud.</em></h1><p>Review your cards on your iPhone with ChatGPT Live. Anki on your Mac grades and schedules the real cards.</p><a class="cta" href="#setup">Start the 4-step setup</a></div>
 <div class="voice-card"><span>After setup, just say<span class="christmas-santa" aria-hidden="true">🎅</span></span><q>Read dt2.agent_instructions in my DeckTalk Supabase project and start my voice review.</q><p>No copied tutor prompt. No separate iPhone app.</p></div>
@@ -397,7 +435,7 @@ WHERE id = 'YOUR-ID'::uuid;</pre><p>If Supabase is unavailable, export a local a
 /* Core manual controls in ES5 for older Android WebViews. */
 (function(){
   var themeRoot=document.documentElement, themeSelect=document.querySelector('#theme'), systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
-  var themeOptions=['system','light','dark','rainbow','rainbow-dark','block-world'];
+  var themeOptions=['system','light','dark','rainbow','rainbow-dark','block-world','pilates-princess'];
   function applyTheme(preference,save){
     if(themeOptions.indexOf(preference)===-1)preference='system';
     var resolved=preference==='system'?(systemTheme.matches?'dark':'light'):preference;
