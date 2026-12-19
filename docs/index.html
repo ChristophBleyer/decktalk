@@ -8,8 +8,17 @@
 <link rel="icon" href="logo.png">
 <script>
 // Use the visitor's local date; recur annually, including New Year's Day.
-function deckTalkChristmas(now){const month=now.getMonth(),day=now.getDate();return (month===11&&day>=19)||(month===0&&day===1)}
-(()=>{const root=document.documentElement; if(deckTalkChristmas(new Date()))root.setAttribute('data-season','christmas');let preference='system';try{const saved=localStorage.getItem('decktalk-theme');if(['system','light','dark','rainbow','rainbow-dark','block-world'].includes(saved))preference=saved}catch{}root.dataset.themePreference=preference;root.dataset.theme=preference==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference})();
+function deckTalkChristmas(now){var month=now.getMonth(),day=now.getDate();return (month===11&&day>=19)||(month===0&&day===1)}
+(function(){
+  var root=document.documentElement, preference='system';
+  if(deckTalkChristmas(new Date()))root.setAttribute('data-season','christmas');
+  try{
+    var saved=localStorage.getItem('decktalk-theme');
+    if(['system','light','dark','rainbow','rainbow-dark','block-world'].indexOf(saved)!==-1)preference=saved;
+  }catch(error){}
+  root.setAttribute('data-theme-preference',preference);
+  root.setAttribute('data-theme',preference==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):preference);
+})();
 </script>
 <style>
 :root{color-scheme:light;--ink:#172e36;--muted:#526c73;--accent:#116b61;--line:#dce7e3;--paper:#fff;--bg:#f4f7f5}
@@ -197,6 +206,59 @@ blockquote{padding:12px 14px;font-size:18px}
 .voice-card .christmas-santa{margin-left:7px}
 [data-season="christmas"][data-theme="light"] .seasonal-snow i{box-shadow:0 0 2px #4e675f}
 @media(max-width:420px){[data-season="christmas"] .brand .christmas-santa,[data-season="christmas"] .voice-card .christmas-santa{font-size:16px}.seasonal-snow i:nth-child(n+7){display:none}}
+/* Older Android WebViews: keep the guide readable without Grid or CSS variables. */
+@supports not (display:grid){
+  .hero,main,.settings,.states,.commands{display:block}
+  .hero>*+*{margin-top:24px}
+  aside{position:static;margin-bottom:20px}
+  .settings div,.states div,.cmd-row{margin-bottom:8px}
+  .number{display:block;text-align:center;line-height:36px}
+  @media(max-width:420px){.number{line-height:32px}}
+}
+@supports not (color:var(--ink)){
+  body{background:#f4f7f5;color:#172e36}
+  a,summary,.reset{color:#116b61}
+  section{background:#fff;border-color:#dce7e3}
+  .intro,.track,.cmd-row span{color:#526c73}
+  aside a,.nav-title{color:#46635f}
+  aside a.active,aside a:hover,.number,.check,.note,.settings div,.states div,.cmd-row,.help-list div,code,pre,blockquote{background:#edf5f2;color:#234039}
+  .check.is-checked{background:#d8f0e2}
+  .warning{background:#fff4db;color:#624a22}
+  blockquote{border-color:#258c75}
+  .command,.command pre{background:#102e3a;color:#ecfff8}
+  .cmd-row button{background:#e0ede7;color:#145d52}
+  .footer,.footer a{color:#37675c}
+  [data-theme="dark"] body{background:#101e1c;color:#e0eee9}
+  [data-theme="dark"] section{background:#182b28;border-color:#354d47}
+  [data-theme="dark"] a,[data-theme="dark"] summary,[data-theme="dark"] .reset{color:#94e6ce}
+  [data-theme="dark"] .intro,[data-theme="dark"] .track,[data-theme="dark"] .cmd-row span,[data-theme="dark"] .nav-title,[data-theme="dark"] aside a{color:#a9c2bc}
+  [data-theme="dark"] aside a.active,[data-theme="dark"] .number,[data-theme="dark"] .check,[data-theme="dark"] .note,[data-theme="dark"] .settings div,[data-theme="dark"] .states div,[data-theme="dark"] .cmd-row,[data-theme="dark"] .help-list div,[data-theme="dark"] code,[data-theme="dark"] pre,[data-theme="dark"] blockquote{background:#263c37;color:#d4e9e3}
+  [data-theme="dark"] .check.is-checked{background:#284f40}
+  [data-theme="dark"] .warning{background:#45351d;color:#ffdda1}
+  [data-theme="dark"] .cmd-row button{background:#34534a;color:#a6efdb}
+  [data-theme="dark"] .footer,[data-theme="dark"] .footer a{color:#acc2bc}
+  [data-season="christmas"][data-theme="light"] body{background:#f4f8f6}
+  [data-season="christmas"][data-theme="light"] summary,[data-season="christmas"][data-theme="light"] article a{color:#a12235}
+  [data-season="christmas"][data-theme="light"] .number{background:#fbe7e9;color:#8b1e2c}
+  [data-season="christmas"][data-theme="dark"] body{background:#101e1a}
+  [data-season="christmas"][data-theme="dark"] section{background:#182c24}
+  [data-season="christmas"][data-theme="dark"] summary,[data-season="christmas"][data-theme="dark"] article a{color:#ffd0d0}
+  [data-season="christmas"][data-theme="dark"] .number{background:#543131;color:#ffe1de}
+}
+@supports not (animation-name:snowfall){.seasonal-snow{display:none}}
+/* Compact Android handsets, including 320 CSS px screens. */
+@media(max-width:360px){
+  .wrap{padding-left:10px;padding-right:10px}
+  nav .brand{margin-right:0}
+  .navlinks a{margin-right:10px}
+  .theme-select{width:100%;margin-bottom:8px}
+  .hero h1,[data-theme="block-world"] .hero h1{font-size:34px}
+  .hero .cta{display:block;text-align:center;padding-left:12px;padding-right:12px}
+  .step-head{align-items:flex-start}
+  section{padding:14px}
+  .voice-card{padding:14px}
+  .voice-card q{font-size:20px}
+}
 </style>
 </head>
 <body>
@@ -332,17 +394,78 @@ WHERE id = 'YOUR-ID'::uuid;</pre><p>If Supabase is unavailable, export a local a
 <footer class="footer">DeckTalk · <a href="https://github.com/ChristophBleyer/decktalk/releases/latest">Latest release</a> · <a href="https://github.com/ChristophBleyer/decktalk/issues">Report an issue</a></footer>
 </div>
 <script>
-const themeRoot=document.documentElement, themeSelect=document.querySelector('#theme'), systemTheme=matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(preference,save=false){const resolved=preference==='system'?(systemTheme.matches?'dark':'light'):preference;const changed=themeRoot.dataset.theme!==resolved;themeRoot.dataset.themePreference=preference;themeRoot.dataset.theme=resolved;themeSelect.value=preference;if(save){try{localStorage.setItem('decktalk-theme',preference)}catch{}}if(changed)document.dispatchEvent(new Event('decktalk-theme-change'))}
-applyTheme(themeRoot.dataset.themePreference||'system');
-themeSelect.addEventListener('change',()=>applyTheme(themeSelect.value,true));
-const systemChanged=()=>{if(themeSelect.value==='system')applyTheme('system')};if(systemTheme.addEventListener)systemTheme.addEventListener('change',systemChanged);else if(systemTheme.addListener)systemTheme.addListener(systemChanged);
-const boxes=[...document.querySelectorAll('input[data-step]')], key='decktalk-checklist-3';
-function update(){const n=boxes.filter(b=>b.checked).length;const state={};boxes.forEach(b=>{state[b.dataset.step]=b.checked;b.closest('.check').classList.toggle('is-checked',b.checked)});document.querySelector('#progress').value=n;document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
-try{const saved=JSON.parse(localStorage.getItem(key)||'{}');boxes.forEach(b=>b.checked=saved[b.dataset.step]===true)}catch{}
-boxes.forEach(b=>b.addEventListener('change',update));update();document.querySelector('#reset').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);update()});
-document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const content=document.getElementById(button.dataset.copy);try{await navigator.clipboard.writeText(content.textContent);button.textContent='Copied'}catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(content);selection.removeAllRanges();selection.addRange(range);button.textContent='Text selected'}}));
-const links=[...document.querySelectorAll('aside a')];function mark(){let current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<155).pop()||links[0];links.forEach(a=>a.classList.toggle('active',a===current))}window.addEventListener('scroll',mark,{passive:true});mark();
+/* Core manual controls in ES5 for older Android WebViews. */
+(function(){
+  var themeRoot=document.documentElement, themeSelect=document.querySelector('#theme'), systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
+  var themeOptions=['system','light','dark','rainbow','rainbow-dark','block-world'];
+  function applyTheme(preference,save){
+    if(themeOptions.indexOf(preference)===-1)preference='system';
+    var resolved=preference==='system'?(systemTheme.matches?'dark':'light'):preference;
+    var changed=themeRoot.getAttribute('data-theme')!==resolved;
+    themeRoot.setAttribute('data-theme-preference',preference);
+    themeRoot.setAttribute('data-theme',resolved);
+    themeSelect.value=preference;
+    if(save){try{localStorage.setItem('decktalk-theme',preference)}catch(error){}}
+    if(changed){
+      var event=document.createEvent('Event');
+      event.initEvent('decktalk-theme-change',false,false);
+      document.dispatchEvent(event);
+    }
+  }
+  var preference=themeRoot.getAttribute('data-theme-preference');
+  if(!preference){try{preference=localStorage.getItem('decktalk-theme')}catch(error){}}
+  applyTheme(preference||'system');
+  themeSelect.addEventListener('change',function(){applyTheme(themeSelect.value,true)});
+  function systemChanged(){if(themeSelect.value==='system')applyTheme('system')}
+  if(systemTheme.addEventListener)systemTheme.addEventListener('change',systemChanged);
+  else if(systemTheme.addListener)systemTheme.addListener(systemChanged);
+  function all(selector){return Array.prototype.slice.call(document.querySelectorAll(selector))}
+  function setClass(node,name,enabled){if(enabled)node.classList.add(name);else node.classList.remove(name)}
+  var boxes=all('input[data-step]'), key='decktalk-checklist-3';
+  function update(){
+    var n=0,state={};
+    boxes.forEach(function(box){
+      if(box.checked)n++;
+      state[box.getAttribute('data-step')]=box.checked;
+      var label=box.parentNode;
+      while(label&&label.nodeType===1&&!label.classList.contains('check'))label=label.parentNode;
+      if(label&&label.nodeType===1)setClass(label,'is-checked',box.checked);
+    });
+    document.querySelector('#progress').value=n;
+    document.querySelector('#count').textContent=n+' of '+boxes.length+' complete';
+    try{localStorage.setItem(key,JSON.stringify(state))}catch(error){}
+  }
+  try{
+    var saved=JSON.parse(localStorage.getItem(key)||'{}');
+    boxes.forEach(function(box){box.checked=saved[box.getAttribute('data-step')]===true});
+  }catch(error){}
+  boxes.forEach(function(box){box.addEventListener('change',update)});
+  update();
+  document.querySelector('#reset').addEventListener('click',function(){
+    boxes.forEach(function(box){box.checked=false});update();
+  });
+  all('[data-copy]').forEach(function(button){
+    button.addEventListener('click',function(){
+      var content=document.getElementById(button.getAttribute('data-copy'));
+      function selectText(){
+        var selection=window.getSelection(), range=document.createRange();
+        range.selectNodeContents(content);selection.removeAllRanges();selection.addRange(range);
+        button.textContent='Text selected';
+      }
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          navigator.clipboard.writeText(content.textContent).then(function(){button.textContent='Copied'},selectText);
+        }else selectText();
+      }catch(error){selectText()}
+    });
+  });
+  var links=all('aside a');
+  function mark(){
+    var current=links.filter(function(link){return document.querySelector(link.hash).getBoundingClientRect().top<155}).pop()||links[0];
+    links.forEach(function(link){setClass(link,'active',link===current)});
+  }
+  window.addEventListener('scroll',mark,false);mark();
+})();
 </script>
 
 <script>
@@ -386,22 +509,27 @@ const links=[...document.querySelectorAll('aside a')];function mark(){let curren
 }
 </script>
 <script>
-(()=>{
-const root=document.documentElement,motion=matchMedia('(prefers-reduced-motion: reduce)');
-let snow=null,timer;
+(function(){
+var root=document.documentElement,motion=window.matchMedia('(prefers-reduced-motion: reduce)'),snow=null,timer;
 function refreshSeason(){
-  const now=new Date(),active=deckTalkChristmas(now);
+  var now=new Date(),active=deckTalkChristmas(now);
   if(active)root.setAttribute('data-season','christmas');else root.removeAttribute('data-season');
   if(active&&!motion.matches&&!snow){
     snow=document.createElement('div');snow.className='seasonal-snow';snow.setAttribute('aria-hidden','true');
-    const positions=[4,12,23,34,46,57,68,80,89,96,39,73];
-    positions.forEach((left,i)=>{const flake=document.createElement('i');const duration=12+(i*7%11);flake.style.setProperty('--left',left+'%');flake.style.setProperty('--duration',duration+'s');flake.style.setProperty('--delay',-(i*3%duration)+'s');snow.appendChild(flake)});
+    var positions=[4,12,23,34,46,57,68,80,89,96,39,73];
+    positions.forEach(function(left,i){
+      var flake=document.createElement('i'),duration=12+(i*7%11);
+      flake.style.left=left+'%';
+      flake.style.animationDuration=duration+'s';
+      flake.style.animationDelay=-(i*3%duration)+'s';
+      snow.appendChild(flake);
+    });
     document.body.appendChild(snow);
   }else if((!active||motion.matches)&&snow){snow.parentNode.removeChild(snow);snow=null}
-  if(snow)snow.classList.toggle('paused',document.hidden);
+  if(snow){if(document.hidden)snow.classList.add('paused');else snow.classList.remove('paused')}
   clearTimeout(timer);
   // Re-evaluate at local midnight, including a tab left open over New Year.
-  const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  var next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
   timer=setTimeout(refreshSeason,Math.max(1000,next-now+100));
 }
 document.addEventListener('visibilitychange',refreshSeason);
@@ -410,3 +538,4 @@ refreshSeason();
 })();
 </script>
 </body></html>
+
