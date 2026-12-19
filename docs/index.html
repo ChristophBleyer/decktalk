@@ -260,43 +260,53 @@ blockquote{padding:12px 14px;font-size:18px}
   .voice-card q{font-size:20px}
 }
 
-/* Pilates princess — quiet, tonal neutrals and soft pink, with high-contrast type. */
-:root[data-theme="pilates-princess"]{color-scheme:light;--ink:#392b29;--muted:#735e58;--accent:#8a454f;--line:#e4d3c9;--paper:#fffaf6;--bg:#f4eae3;--sidebar-ink:#65504a;--sidebar-active-bg:#eedbd8;--sidebar-active-ink:#693440;--sidebar-label:#735950;--number-bg:#efd9d5;--control-ink:#713843;--check-bg:#f3e7df;--checked-bg:#ead7d1;--note-bg:#f5e8e4;--note-ink:#624841;--warning-bg:#f6e5ce;--warning-ink:#704a21;--code-bg:#f0e2d9;--pre-bg:#f2e7df;--pre-ink:#523e36;--quote-bg:#f3e1df;--quote-line:#b16f79;--settings-bg:#f3e8e0;--state-bg:#f0e3db;--state-ink:#684f45;--state-strong:#713843;--command-row:#f1e4dc;--control-bg:#ead5ce;--help-heading:#523b35;--help-ink:#684e46;--diagram-ink:#513b34;--footer-ink:#735e58;--footer-link:#824853;--focus:#aa6470}
-[data-theme="pilates-princess"] header{background:#e8cfc6;background-image:linear-gradient(135deg,#f5e6db,#eacfc9 58%,#dabcaf);color:#392b29;border-bottom:1px solid #d5b9ab}
-[data-theme="pilates-princess"] nav{border-bottom-color:#b592874d}
-[data-theme="pilates-princess"] .brand,[data-theme="pilates-princess"] .navlinks a{color:#513b34}
-[data-theme="pilates-princess"] .hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.05em;color:#3b2b26}
-[data-theme="pilates-princess"] .hero h1 em{color:#8a454f;font-weight:400}
-[data-theme="pilates-princess"] .hero p{color:#634b40}
-[data-theme="pilates-princess"] .hero .cta{background:#5b3e39;color:#fffaf6;border-radius:28px}
-[data-theme="pilates-princess"] .hero .cta:hover{background:#74474e}
-[data-theme="pilates-princess"] .voice-card{background:#fff5ee;border:1px solid #cfae9f;border-radius:28px;box-shadow:0 12px 30px #66413c16}
-[data-theme="pilates-princess"] .voice-card span{color:#8a454f}
-[data-theme="pilates-princess"] .voice-card q{color:#51352e}
-[data-theme="pilates-princess"] .voice-card p{color:#71574d}
-[data-theme="pilates-princess"] .theme-select{background:#f9eee7;color:#513b34;border:1px solid #ad8a7f;color-scheme:light;border-radius:18px}
-[data-theme="pilates-princess"] .theme-select option{background:#fff5ee;color:#513b34}
-[data-theme="pilates-princess"] article section{border-radius:24px;box-shadow:0 4px 16px #68463c0b}
-[data-theme="pilates-princess"] section h2{color:#523a34}
-[data-theme="pilates-princess"] .command{background:#523c37;color:#fff7ef}
-[data-theme="pilates-princess"] .command .copy{background:#f1d8d1;color:#583b35;border-radius:22px}
+/* Pilates princess — rosewater, muted mauve and cream; editorial type. */
+/* Self-hosted OFL fonts, used only by this theme; Latin subsets in docs/fonts. */
+@font-face{font-family:"DeckTalk Jost";src:url("fonts/jost-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"DeckTalk Jost";src:url("fonts/jost-bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"DeckTalk Cormorant";src:url("fonts/cormorant-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"DeckTalk Cormorant";src:url("fonts/cormorant-italic.woff") format("woff");font-weight:400;font-style:italic;font-display:swap}
+:root[data-theme="pilates-princess"]{color-scheme:light;--ink:#432f38;--muted:#735761;--accent:#8b405b;--line:#ead3dc;--paper:#fffafb;--bg:#f8edf1;--sidebar-ink:#694d59;--sidebar-active-bg:#eed8e2;--sidebar-active-ink:#72364f;--sidebar-label:#735761;--number-bg:#f0d9e3;--control-ink:#72364f;--check-bg:#f6e8ed;--checked-bg:#efd7e2;--note-bg:#f6e7ed;--note-ink:#654955;--warning-bg:#f6e5d6;--warning-ink:#704a35;--code-bg:#f4e4eb;--pre-bg:#f6e9ee;--pre-ink:#583d4a;--quote-bg:#f4e2eb;--quote-line:#b16b8c;--settings-bg:#f6e9ee;--state-bg:#f3e4eb;--state-ink:#694d59;--state-strong:#72364f;--command-row:#f5e8ee;--control-bg:#ecd5e0;--help-heading:#563b49;--help-ink:#694d59;--diagram-ink:#563b49;--footer-ink:#735761;--footer-link:#82425d;--focus:#aa647e}
+[data-theme="pilates-princess"] body{font-family:"DeckTalk Jost","Avenir Next",Avenir,"Trebuchet MS",sans-serif;font-size:17px;line-height:1.65;font-weight:400;letter-spacing:.005em}
+[data-theme="pilates-princess"] header{background:#efd5df;background-image:linear-gradient(135deg,#f9e9ee,#edcfd9 58%,#e1b5c3);color:#432f38;border-bottom:1px solid #dcb4c4}
+[data-theme="pilates-princess"] nav{border-bottom-color:#b4879b}
+[data-theme="pilates-princess"] .brand,[data-theme="pilates-princess"] .navlinks a{color:#513744}
+[data-theme="pilates-princess"] .brand{font-weight:700;letter-spacing:.015em}
+[data-theme="pilates-princess"] h1,[data-theme="pilates-princess"] h2,[data-theme="pilates-princess"] h3,[data-theme="pilates-princess"] .hero h1 em,[data-theme="pilates-princess"] .voice-card q{font-family:"DeckTalk Cormorant",Baskerville,"Palatino Linotype",Georgia,serif;font-weight:400;letter-spacing:-.02em}
+[data-theme="pilates-princess"] .hero h1{color:#432f38;font-size:clamp(48px,7vw,86px);line-height:.98}
+[data-theme="pilates-princess"] .hero h1 em{color:#8b405b;font-style:italic}
+[data-theme="pilates-princess"] h2{font-size:clamp(30px,3.3vw,39px);line-height:1.05;color:#543845}
+[data-theme="pilates-princess"] h3{font-size:26px;line-height:1.1;color:#543845}
+[data-theme="pilates-princess"] .hero p{color:#5d414f}
+[data-theme="pilates-princess"] .hero .cta{background:#805064;color:#fffafb;border-radius:28px;font-weight:700;letter-spacing:.02em}
+[data-theme="pilates-princess"] .hero .cta:hover{background:#713e54}
+[data-theme="pilates-princess"] .voice-card{background:#fff7fa;border:1px solid #d6abbc;border-radius:28px;box-shadow:0 12px 30px #76435b16}
+[data-theme="pilates-princess"] .voice-card span{color:#8b405b}
+[data-theme="pilates-princess"] .voice-card q{color:#513644;font-size:30px;line-height:1.12}
+[data-theme="pilates-princess"] .voice-card p{color:#73535f}
+[data-theme="pilates-princess"] .theme-select{background:#fbecf2;color:#513744;border:1px solid #ad8095;color-scheme:light;border-radius:18px}
+[data-theme="pilates-princess"] .theme-select option{background:#fff7fa;color:#513744}
+[data-theme="pilates-princess"] article section{border-radius:24px;box-shadow:0 4px 16px #814b630b}
+[data-theme="pilates-princess"] .command{background:#523644;color:#fff7fa}
+[data-theme="pilates-princess"] .command .copy{background:#f0d7e2;color:#593648;border-radius:22px}
 [data-theme="pilates-princess"] .cmd-row button{border-radius:18px}
-[data-theme="pilates-princess"] .seasonal-snow i{box-shadow:0 0 2px #84695f}
-@media(max-width:420px){[data-theme="pilates-princess"] .hero h1{font-size:38px;line-height:1.08}[data-theme="pilates-princess"] .voice-card,[data-theme="pilates-princess"] article section{border-radius:18px}}
+[data-theme="pilates-princess"] .seasonal-snow i{box-shadow:0 0 2px #8c6b7b}
+@media(max-width:800px){[data-theme="pilates-princess"] .hero h1{font-size:clamp(43px,8vw,68px)}[data-theme="pilates-princess"] .voice-card q{font-size:27px}}
+@media(max-width:420px){[data-theme="pilates-princess"] .hero h1{font-size:44px;line-height:1.03}[data-theme="pilates-princess"] .voice-card,[data-theme="pilates-princess"] article section{border-radius:18px}[data-theme="pilates-princess"] .voice-card q{font-size:25px}}
 
 /* Readable fallback on older WebViews without CSS custom properties. */
 @supports not (color:var(--ink)){
-  [data-theme="pilates-princess"] body{background:#f4eae3;color:#392b29}
-  [data-theme="pilates-princess"] section{background:#fffaf6;border-color:#e4d3c9}
-  [data-theme="pilates-princess"] article a,[data-theme="pilates-princess"] summary,[data-theme="pilates-princess"] .reset{color:#8a454f}
-  [data-theme="pilates-princess"] .intro,[data-theme="pilates-princess"] .track,[data-theme="pilates-princess"] .cmd-row span{color:#735e58}
-  [data-theme="pilates-princess"] .number,[data-theme="pilates-princess"] .check,[data-theme="pilates-princess"] .note,[data-theme="pilates-princess"] .settings div,[data-theme="pilates-princess"] .states div,[data-theme="pilates-princess"] .cmd-row,[data-theme="pilates-princess"] .help-list div,[data-theme="pilates-princess"] code,[data-theme="pilates-princess"] pre,[data-theme="pilates-princess"] blockquote{background:#f3e7df;color:#523e36}
-  [data-theme="pilates-princess"] .check.is-checked{background:#ead7d1}
-  [data-theme="pilates-princess"] .warning{background:#f6e5ce;color:#704a21}
-  [data-theme="pilates-princess"] .command pre{background:#523c37;color:#fff7ef}
-  [data-theme="pilates-princess"] .cmd-row button{background:#ead5ce;color:#713843}
+  [data-theme="pilates-princess"] body{background:#f8edf1;color:#432f38}
+  [data-theme="pilates-princess"] section{background:#fffafb;border-color:#ead3dc}
+  [data-theme="pilates-princess"] article a,[data-theme="pilates-princess"] summary,[data-theme="pilates-princess"] .reset{color:#8b405b}
+  [data-theme="pilates-princess"] .intro,[data-theme="pilates-princess"] .track,[data-theme="pilates-princess"] .cmd-row span{color:#735761}
+  [data-theme="pilates-princess"] .number,[data-theme="pilates-princess"] .check,[data-theme="pilates-princess"] .note,[data-theme="pilates-princess"] .settings div,[data-theme="pilates-princess"] .states div,[data-theme="pilates-princess"] .cmd-row,[data-theme="pilates-princess"] .help-list div,[data-theme="pilates-princess"] code,[data-theme="pilates-princess"] pre,[data-theme="pilates-princess"] blockquote{background:#f6e8ed;color:#583d4a}
+  [data-theme="pilates-princess"] .check.is-checked{background:#efd7e2}
+  [data-theme="pilates-princess"] .warning{background:#f6e5d6;color:#704a35}
+  [data-theme="pilates-princess"] .command pre{background:#523644;color:#fff7fa}
+  [data-theme="pilates-princess"] .cmd-row button{background:#ecd5e0;color:#72364f}
 }
-@media(max-width:360px){[data-theme="pilates-princess"] .hero h1{font-size:34px}}
+@media(max-width:360px){[data-theme="pilates-princess"] .hero h1{font-size:38px}}
 </style>
 </head>
 <body>
